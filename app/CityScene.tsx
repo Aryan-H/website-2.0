@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import * as THREE from "three";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import type { DestinationId } from "./portfolio-data";
 import ClimbingGymDetailed from "./three/ClimbingGymDetailed";
 import ClimbingGymSurroundings from "./three/ClimbingGymSurroundings";
@@ -28,7 +29,7 @@ import CoastalGround, {
   shorelineZAtX,
 } from "./three/CoastalGround";
 import EatonCentreDetailed from "./three/EatonCentreDetailed";
-import GlassApartmentDetailed from "./three/GlassApartmentDetailed";
+import GlassApartmentDetailed, { ApartmentTennisCourt } from "./three/GlassApartmentDetailed";
 import McDonaldsDetailed from "./three/McDonaldsDetailed";
 import NeighbourApartmentTTC from "./three/NeighbourApartmentTTC";
 import ShopifyFrontPark from "./three/ShopifyFrontPark";
@@ -1814,6 +1815,142 @@ function LandmarkLabel({
   );
 }
 
+// Local-space picking volumes. Separate tiers keep gaps between buildings
+// clickable while covering detail meshes that opt out of raycasting.
+type HitBox = [center: Point, size: Point];
+const LANDMARK_HIT_BOXES: Record<DestinationId, HitBox[]> = {
+  about: [
+    [[0, 0.65, 0.2], [5.1, 1.3, 4.8]],
+    [[0, 3.95, 0.25], [4.15, 5.95, 3.7]],
+    [[0, 7.35, 0], [3, 1.3, 2.4]],
+  ],
+  education: [
+    [[0, 1.45, 0.1], [6.65, 2.9, 3.35]],
+    [[0, 3.85, 0.18], [2, 2.9, 2]],
+  ],
+  experience: [
+    [[0, 0.95, 0], [6.25, 1.9, 3.95]],
+    [[0, 4.95, -0.1], [5.9, 6.6, 3.85]],
+    [[-0.5, 8.5, -0.45], [2.7, 1.2, 2.4]],
+  ],
+  market: [
+    [[4.5, 1.16, 0], [15.8, 2.32, 4.7]],
+    [[4.5, 2.82, 0], [15.25, 1.4, 2.85]],
+  ],
+  projects: [[[0, 0.65, 0], [6.1, 1.4, 4.9]]],
+  hobbies: [[[0, 1.22, 0.1], [4.05, 2.45, 2.8]]],
+  contact: [
+    [[0, 1.24, 0], [8.4, 2.48, 3.05]],
+    [[0, 1.68, 0.15], [3.45, 3.36, 3.75]],
+  ],
+  overview: [
+    [[0, 0.2, 0], [4.5, 0.4, 4.5]],
+    [[0, 1.1, 0], [2.85, 2.2, 2.85]],
+    [[0, 3.05, 0], [1.85, 2.1, 1.85]],
+    [[0, 5.75, 0], [1.15, 4.1, 1.15]],
+    [[0, 8.15, 0], [2.55, 1.45, 2.55]],
+    [[0, 10.75, 0], [0.6, 4.2, 0.6]],
+  ],
+};
+
+const OUTLINE_LAYER = 1;
+
+function LandmarkModel({ highlighted, children }: { highlighted: boolean; children: ReactNode }) {
+  const model = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    const group = model.current;
+    if (!highlighted || !group) return;
+    group.traverse((object) => object.layers.enable(OUTLINE_LAYER));
+    return () => group.traverse((object) => object.layers.disable(OUTLINE_LAYER));
+  }, [highlighted]);
+
+  return <group ref={model}>{children}</group>;
+}
+
+// Render the hovered model as one depth mask, so windows and overlapping
+// meshes share a silhouette. The original city materials stay untouched.
+function LandmarkOutline({ enabled }: { enabled: boolean }) {
+  const { mask, depth, outline, size } = useMemo(() => {
+    const mask = new THREE.WebGLRenderTarget(1, 1, {
+      depthTexture: new THREE.DepthTexture(1, 1),
+    });
+    const depth = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+    const outline = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: {
+        silhouette: { value: mask.depthTexture },
+        stroke: { value: new THREE.Color("#83d7ff") },
+      },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }
+      `,
+      fragmentShader: `
+        uniform sampler2D silhouette;
+        uniform vec3 stroke;
+        void main() {
+          vec2 pixel = 1.0 / vec2(textureSize(silhouette, 0));
+          vec2 uv = gl_FragCoord.xy * pixel;
+          if (texture2D(silhouette, uv).r < 1.0) discard;
+
+          float nearest = 1.0;
+          float coverage = 0.0;
+          for (int i = 0; i < 8; i++) {
+            float angle = float(i) * 0.78539816;
+            vec2 offset = vec2(cos(angle), sin(angle)) * pixel * 2.0;
+            float d = texture2D(silhouette, uv + offset).r;
+            nearest = min(nearest, d);
+            if (d < 1.0) coverage += 0.45;
+          }
+          if (coverage == 0.0) discard;
+          // Test against the city's depth so foreground buildings hide the line.
+          gl_FragDepth = nearest;
+          gl_FragColor = vec4(stroke, min(coverage, 0.95));
+          #include <colorspace_fragment>
+        }
+      `,
+    }));
+    return { mask, depth, outline, size: new THREE.Vector2() };
+  }, []);
+
+  useEffect(() => () => {
+    mask.dispose();
+    depth.dispose();
+    outline.material.dispose();
+    outline.dispose();
+  }, [mask, depth, outline]);
+
+  useFrame(({ gl, scene, camera }) => {
+    gl.render(scene, camera);
+    if (!enabled) return;
+
+    gl.getDrawingBufferSize(size);
+    mask.setSize(size.x, size.y);
+    const layers = camera.layers.mask;
+    const override = scene.overrideMaterial;
+    const autoClear = gl.autoClear;
+    const updateShadows = gl.shadowMap.autoUpdate;
+    try {
+      gl.shadowMap.autoUpdate = false;
+      camera.layers.set(OUTLINE_LAYER);
+      scene.overrideMaterial = depth;
+      gl.setRenderTarget(mask);
+      gl.render(scene, camera);
+      gl.setRenderTarget(null);
+      gl.autoClear = false;
+      outline.render(gl);
+    } finally {
+      gl.setRenderTarget(null);
+      camera.layers.mask = layers;
+      scene.overrideMaterial = override;
+      gl.autoClear = autoClear;
+      gl.shadowMap.autoUpdate = updateShadows;
+    }
+  }, 1);
+
+  return null;
+}
+
 function InteractiveLandmark({
   id,
   selected,
@@ -1842,14 +1979,21 @@ function InteractiveLandmark({
   };
 
   return (
-    <group
-      position={definition.position}
-      onClick={handleClick}
-      onPointerOut={handlePointerOut}
-      onPointerOver={handlePointerOver}
-    >
+    <group position={definition.position}>
+      <group
+        visible={false}
+        onClick={handleClick}
+        onPointerOut={handlePointerOut}
+        onPointerMove={handlePointerOver}
+      >
+        {LANDMARK_HIT_BOXES[id].map(([center, size], index) => (
+          <mesh key={index} position={center} scale={size}>
+            <boxGeometry />
+          </mesh>
+        ))}
+      </group>
       <LocationMarker active={active} reducedMotion={reducedMotion} />
-      {children}
+      <LandmarkModel highlighted={hovered === id}>{children}</LandmarkModel>
       <LandmarkLabel active={active} definition={definition} />
     </group>
   );
@@ -1975,30 +2119,6 @@ function Harbourfront({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-function ClimbingGymDistrict() {
-  return (
-    <group scale={0.66}>
-      <ClimbingGymSurroundings />
-      <ClimbingGymDetailed includeStreetDetails={false} />
-    </group>
-  );
-}
-
-function UnionStationDistrict({
-  active,
-  reducedMotion,
-}: {
-  active: boolean;
-  reducedMotion: boolean;
-}) {
-  return (
-    <group>
-      <UnionStationDetailed />
-      <UnionRailCorridor active={active} reducedMotion={reducedMotion} />
-    </group>
-  );
-}
-
 function Landmarks(props: CitySceneProps) {
   return (
     <group>
@@ -2035,6 +2155,15 @@ function Landmarks(props: CitySceneProps) {
           reducedMotion={props.reducedMotion}
         />
       </group>
+      <group position={APARTMENT_POSITION}>
+        <ApartmentTennisCourt />
+      </group>
+      <group position={LANDMARKS.experience.position}>
+        <ShopifyFrontPark />
+      </group>
+      <group position={CLIMBING_GYM_POSITION} scale={0.66}>
+        <ClimbingGymSurroundings />
+      </group>
       <InteractiveLandmark id="about" {...props}>
         <GlassApartmentDetailed />
       </InteractiveLandmark>
@@ -2042,7 +2171,6 @@ function Landmarks(props: CitySceneProps) {
         <UofTCampusDetailed />
       </InteractiveLandmark>
       <InteractiveLandmark id="experience" {...props}>
-        <ShopifyFrontPark />
         <ShopifyOfficeDetailed reducedMotion={props.reducedMotion} />
       </InteractiveLandmark>
       <InteractiveLandmark id="market" {...props}>
@@ -2052,13 +2180,18 @@ function Landmarks(props: CitySceneProps) {
         <Harbourfront reducedMotion={props.reducedMotion} />
       </InteractiveLandmark>
       <InteractiveLandmark id="hobbies" {...props}>
-        <ClimbingGymDistrict />
+        <group scale={0.66}>
+          <ClimbingGymDetailed includeStreetDetails={false} />
+        </group>
       </InteractiveLandmark>
-      <InteractiveLandmark id="contact" {...props}>
-        <UnionStationDistrict
+      <group position={UNION_STATION_POSITION}>
+        <UnionRailCorridor
           active={!props.selected || props.selected === "contact"}
           reducedMotion={props.reducedMotion}
         />
+      </group>
+      <InteractiveLandmark id="contact" {...props}>
+        <UnionStationDetailed />
       </InteractiveLandmark>
       <InteractiveLandmark id="overview" {...props}>
         <CNTowerDetailed
@@ -2111,6 +2244,7 @@ function CityWorld(props: CitySceneProps) {
       <ProceduralSkyline reducedMotion={props.reducedMotion} />
       <Traffic reducedMotion={props.reducedMotion} />
       <Landmarks {...props} />
+      <LandmarkOutline enabled={props.hovered !== null} />
       <FogBanks reducedMotion={props.reducedMotion} />
       <CameraRig selected={props.selected} reducedMotion={props.reducedMotion} />
     </>
@@ -2121,6 +2255,7 @@ export default function CityScene(props: CitySceneProps) {
   return (
     <Canvas
       aria-hidden="true"
+      style={{ cursor: props.hovered ? "pointer" : "default" }}
       camera={{
         far: 140,
         fov: 32,

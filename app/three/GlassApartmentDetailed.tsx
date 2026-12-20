@@ -295,7 +295,7 @@ function Rooftop() {
   );
 }
 
-function ApartmentTennisCourt() {
+export function ApartmentTennisCourt() {
   const courtZ = 6.5;
   const markings = useMemo<BoxItem[]>(
     () => [
@@ -391,7 +391,6 @@ function ApartmentTennisCourt() {
 export default function GlassApartmentDetailed() {
   return (
     <group>
-      <ApartmentTennisCourt />
       <PodiumAndEntrance />
       <mesh position={[0, 3.92, 0]} castShadow receiveShadow>
         <boxGeometry args={[3.68, 5.62, 2.92]} />
