@@ -28,7 +28,9 @@ import {
   MapPin,
   Menu,
   MessageCircle,
+  Minus,
   Mountain,
+  Plus,
   Radio,
   Search,
   ShieldCheck,
@@ -36,6 +38,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import type { MapZoom } from "./CityScene";
 import {
   destinations,
   educationHighlights,
@@ -726,6 +729,8 @@ function MobilePortfolio() {
 
 export default function PortfolioExperience() {
   const [selected, setSelected] = useState<DestinationId | null>(null);
+  const zoomRef = useRef<MapZoom>(null);
+  const [resetView, setResetView] = useState(0);
   const [hovered, setHovered] = useState<DestinationId | null>(null);
   const [quickView, setQuickView] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
@@ -757,6 +762,7 @@ export default function PortfolioExperience() {
     setSelected(null);
     setQuickView(false);
     setHovered(null);
+    setResetView((value) => value + 1);
     if (updateHash) setHash("");
   }, [setHash]);
 
@@ -789,11 +795,11 @@ export default function PortfolioExperience() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && (selected || quickView)) returnToCity();
+      if (event.key === "Escape" && desktopCapable) returnToCity();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [quickView, returnToCity, selected]);
+  }, [desktopCapable, returnToCity]);
 
   return (
     <>
@@ -803,6 +809,8 @@ export default function PortfolioExperience() {
             <SceneBoundary onFailure={() => setSceneFailed(true)}>
               <Suspense fallback={<div className="scene-loading"><span /><p>Illuminating Toronto</p></div>}>
                 <CityScene
+                  zoomRef={zoomRef}
+                  resetView={resetView}
                   selected={selected}
                   hovered={hovered}
                   onSelect={openDestination}
@@ -859,8 +867,19 @@ export default function PortfolioExperience() {
         ) : null}
 
         {!selected && !quickView ? (
-          <div className="explore-hint"><Zap size={13} /><span>Hover a signal or use the destination index</span></div>
+          <div className="explore-hint"><Zap size={13} /><span>Drag to rotate · Scroll to zoom · Right-drag to pan · Esc to reset</span></div>
         ) : null}
+
+        {desktopCapable && !sceneFailed && !quickView && (
+          <div className="map-zoom" role="group" aria-label="Map zoom">
+            <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoomRef.current?.("out")}>
+              <Minus size={18} aria-hidden="true" />
+            </button>
+            <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoomRef.current?.("in")}>
+              <Plus size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         <div className="scene-credit" aria-hidden="true"><span>TORONTO / NIGHT</span><span>LIVE SYSTEM MAP</span></div>
       </div>

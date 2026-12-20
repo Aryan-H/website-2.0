@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { TransitPanels, UnionArtwork } from "./UnionArtwork";
 
 type Vec3 = [number, number, number];
 
@@ -38,10 +39,7 @@ const COLORS = {
   blueDeep: "#0877b9",
   signalRed: "#ff665d",
   signalGreen: "#62f1b0",
-  trainBody: "#9aabb4",
-  trainLower: "#263a48",
   trainDark: "#101d27",
-  trainWindow: "#66d8ff",
 };
 
 const PORTAL_COLUMNS: BoxInstance[] = [-1.12, 0, 1.12].map((z) => ({
@@ -568,255 +566,109 @@ function SignalGantry({
   );
 }
 
-const TRAIN_CAR_OFFSETS = [0, -2.08, -4.16] as const;
-const TRAIN_WINDOW_X = [-0.58, -0.19, 0.2, 0.59] as const;
+// Each coach is one opaque mesh, including its roof, destination board,
+// two decks of windows, bogies and coupler. Only the transforms animate.
+const CAR_SPACING = 2.08;
+const HALF_LENGTH = 0.963;
+const HALF_WIDTH = 0.349;
 
-const TRAIN_LOWER_BOXES: BoxInstance[] = TRAIN_CAR_OFFSETS.map((offset) => ({
-  position: [offset, 0.615, 0],
-  scale: [1.92, 0.24, 0.72],
-}));
+function coachGeometry(front: boolean, rear: boolean) {
+  const panels = new TransitPanels();
+  const l = HALF_LENGTH;
+  const w = HALF_WIDTH;
+  const bottom = 0.641;
+  const shoulder = 1.184;
+  const roof = 1.254;
+  const crown = 0.278;
+  for (const side of [-1, 1]) {
+    panels.upright([0, 0, 1024, 300], [0, (bottom + shoulder) / 2, side * w],
+      2 * l, shoulder - bottom, side === 1 ? 0 : Math.PI);
+    panels.quad([0, 300, 1024, 24],
+      [-side * l, shoulder, side * w], [side * l, shoulder, side * w],
+      [side * l, roof, side * crown], [-side * l, roof, side * crown]);
 
-const TRAIN_DARK_BOXES: BoxInstance[] = [
-  ...TRAIN_CAR_OFFSETS.map((offset) => ({
-    position: [offset, 1.117, 0] as Vec3,
-    scale: [1.45, 0.07, 0.58] as Vec3,
-  })),
-  { position: [-1.04, 0.65, 0], scale: [0.22, 0.11, 0.18] },
-  { position: [-3.12, 0.65, 0], scale: [0.22, 0.11, 0.18] },
-];
+    const cab = side === 1 ? front : rear;
+    const yaw = side * Math.PI / 2;
+    if (cab) {
+      panels.upright([front ? 0 : 256, 448, 256, 256],
+        [side * l, (bottom + shoulder) / 2, 0], w * 2, shoulder - bottom, yaw);
+    } else {
+      panels.upright([2, 325, 14, 82], [side * l, (bottom + shoulder) / 2, 0], w * 2, shoulder - bottom, yaw);
+      panels.upright([640, 448, 128, 256], [side * (l + 0.003), 0.903, 0], 0.265, 0.49, yaw);
+    }
+    panels.quad([0, 300, 1024, 22],
+      [side * l, shoulder, side * w], [side * l, shoulder, -side * w],
+      [side * l, roof, -side * crown], [side * l, roof, side * crown]);
 
-const TRAIN_GLOWING_WINDOWS: BoxInstance[] = [
-  ...TRAIN_CAR_OFFSETS.flatMap((carOffset) =>
-    [-1, 1].flatMap((side) =>
-      TRAIN_WINDOW_X.map((windowX) => ({
-        position: [carOffset + windowX, 0.905, side * 0.366] as Vec3,
-        scale: [0.31, 0.22, 0.014] as Vec3,
-      })),
-    ),
-  ),
-  { position: [0.972, 0.88, 0], scale: [0.02, 0.22, 0.4] },
-  { position: [0.99, 0.7, -0.22], scale: [0.025, 0.09, 0.09] },
-  { position: [0.99, 0.7, 0.22], scale: [0.025, 0.09, 0.09] },
-];
-
-const TRAIN_BLUE_STRIPS: BoxInstance[] = TRAIN_CAR_OFFSETS.flatMap((carOffset) =>
-  [-1, 1].map((side) => ({
-    position: [carOffset, 0.71, side * 0.373] as Vec3,
-    scale: [1.52, 0.035, 0.014] as Vec3,
-  })),
-);
-
-const TRAIN_WHEEL_POSITIONS: Vec3[] = TRAIN_CAR_OFFSETS.flatMap((carOffset) =>
-  [-0.62, 0.62].flatMap((wheelX) =>
-    [-0.29, 0.29].map(
-      (wheelZ) => [carOffset + wheelX, 0.555, wheelZ] as Vec3,
-    ),
-  ),
-);
-
-function TrainBodyInstances() {
-  const bodies = useRef<THREE.InstancedMesh>(null);
-
-  useLayoutEffect(() => {
-    if (!bodies.current) return;
-    const helper = new THREE.Object3D();
-    TRAIN_CAR_OFFSETS.forEach((offset, index) => {
-      helper.position.set(offset, 0.85, 0);
-      helper.rotation.set(0, 0, Math.PI / 2);
-      helper.scale.set(1, 1, 1.08);
-      helper.updateMatrix();
-      bodies.current?.setMatrixAt(index, helper.matrix);
-    });
-    bodies.current.instanceMatrix.needsUpdate = true;
-    bodies.current.computeBoundingSphere();
-  }, []);
-
-  return (
-    <instancedMesh
-      ref={bodies}
-      args={[undefined, undefined, TRAIN_CAR_OFFSETS.length]}
-      castShadow
-      raycast={() => undefined}
-    >
-      <capsuleGeometry args={[0.33, 1.22, 3, 8]} />
-      <meshStandardMaterial
-        color={COLORS.trainBody}
-        emissive={COLORS.blueDeep}
-        emissiveIntensity={0.12}
-        metalness={0.66}
-        roughness={0.3}
-      />
-    </instancedMesh>
-  );
+    for (const bogie of [-0.62, 0.62]) {
+      panels.wheel(bogie - 0.126, 0.622, side);
+      panels.wheel(bogie + 0.126, 0.622, side);
+      panels.upright([10, 291, 80, 9], [bogie, 0.632, side * 0.217],
+        0.432, 0.09, side === 1 ? 0 : Math.PI);
+    }
+  }
+  panels.quad([0, 300, 1024, 148], [-l, roof, crown], [l, roof, crown],
+    [l, roof, -crown], [-l, roof, -crown]);
+  panels.quad([10, 291, 80, 9], [-l, bottom, -w], [l, bottom, -w],
+    [l, bottom, w], [-l, bottom, w]);
+  if (!rear) {
+    panels.quad([2, 326, 14, 85], [-CAR_SPACING + l, 0.719, 0.112], [-l, 0.719, 0.112],
+      [-l, 0.719, -0.112], [-CAR_SPACING + l, 0.719, -0.112]);
+  }
+  return panels.build();
 }
 
-function TrainWheelInstances() {
-  const wheels = useRef<THREE.InstancedMesh>(null);
+const coaches = [coachGeometry(true, false), coachGeometry(false, false), coachGeometry(false, true)];
 
-  useLayoutEffect(() => {
-    if (!wheels.current) return;
-    const helper = new THREE.Object3D();
-    TRAIN_WHEEL_POSITIONS.forEach((position, index) => {
-      helper.position.set(...position);
-      helper.rotation.set(Math.PI / 2, 0, 0);
-      helper.scale.set(1, 1, 1);
-      helper.updateMatrix();
-      wheels.current?.setMatrixAt(index, helper.matrix);
-    });
-    wheels.current.instanceMatrix.needsUpdate = true;
-    wheels.current.computeBoundingSphere();
-  }, []);
-
-  return (
-    <instancedMesh
-      ref={wheels}
-      args={[undefined, undefined, TRAIN_WHEEL_POSITIONS.length]}
-      raycast={() => undefined}
-    >
-      <cylinderGeometry args={[0.115, 0.115, 0.065, 8]} />
-      <meshStandardMaterial
-        color={COLORS.trainDark}
-        metalness={0.72}
-        roughness={0.42}
-      />
-    </instancedMesh>
-  );
-}
-
-function RailTrain() {
-  return (
-    <group>
-      <TrainBodyInstances />
-      <BoxInstances
-        items={TRAIN_LOWER_BOXES}
-        color={COLORS.trainLower}
-        metalness={0.62}
-        roughness={0.36}
-      />
-      <BoxInstances
-        items={TRAIN_DARK_BOXES}
-        color={COLORS.trainDark}
-        metalness={0.6}
-        roughness={0.4}
-      />
-      <BoxInstances
-        items={TRAIN_GLOWING_WINDOWS}
-        color="#2c718b"
-        emissive={COLORS.trainWindow}
-        emissiveIntensity={1.75}
-        metalness={0.12}
-        roughness={0.24}
-      />
-      <BoxInstances
-        items={TRAIN_BLUE_STRIPS}
-        color={COLORS.blueDeep}
-        emissive={COLORS.blue}
-        emissiveIntensity={2.4}
-        metalness={0.18}
-        roughness={0.22}
-      />
-      <TrainWheelInstances />
-      <mesh position={[-1.94, 0.535, 0]} raycast={() => undefined}>
-        <boxGeometry args={[6.12, 0.025, 0.76]} />
-        <meshBasicMaterial
-          blending={THREE.AdditiveBlending}
-          color={COLORS.blue}
-          depthWrite={false}
-          opacity={0.16}
-          toneMapped={false}
-          transparent
-        />
-      </mesh>
-    </group>
-  );
-}
-
-function MovingTrain({
-  active,
+function RailTrain({
   centerline,
-  laneZ,
-  phase,
+  active,
+  reducedMotion,
 }: {
-  active: boolean;
   centerline: THREE.CatmullRomCurve3;
-  laneZ: number;
-  phase: number;
+  active: boolean;
+  reducedMotion: boolean;
 }) {
   const train = useRef<THREE.Group>(null);
-  const motionSamples = useMemo(() => {
-    const sampleCount = 160;
-    return Array.from({ length: sampleCount + 1 }, (_, index) => {
-      const progress = index / sampleCount;
-      const point = sampleOffset(centerline, progress, laneZ);
-      const tangent = centerline.getTangentAt(progress);
-      return {
-        rotationY: -Math.atan2(tangent.z, tangent.x),
-        x: point.x,
-        z: point.z,
-      };
+  const route = useMemo(() => {
+    const length = centerline.getLength();
+    const count = 160;
+    const spacing = count * CAR_SPACING / length;
+    const samples = Array.from({ length: count + 1 }, (_, i) => {
+      const point = sampleOffset(centerline, i / count, TRACK_Z[0]);
+      const tangent = centerline.getTangentAt(i / count);
+      return { x: point.x, z: point.z, yaw: -Math.atan2(tangent.z, tangent.x) };
     });
-  }, [centerline, laneZ]);
-  const initialSample = motionSamples[0];
+    return { count, spacing, samples };
+  }, [centerline]);
 
   useFrame(({ clock }) => {
-    if (!active || !train.current) return;
-    const cycleDuration = 31;
-    const travelDuration = 23;
-    const cycleTime = (clock.getElapsedTime() + phase) % cycleDuration;
-    const visible = cycleTime <= travelDuration;
+    const group = train.current;
+    if (!group || !active) return;
+    const time = reducedMotion ? 0 : clock.elapsedTime % 31;
+    group.visible = time <= 23;
+    if (!group.visible) return;
 
-    train.current.visible = visible;
-    if (!visible) return;
-    const progress = cycleTime / travelDuration;
-    const scaledIndex = progress * (motionSamples.length - 1);
-    const startIndex = Math.min(Math.floor(scaledIndex), motionSamples.length - 2);
-    const mix = scaledIndex - startIndex;
-    const start = motionSamples[startIndex];
-    const end = motionSamples[startIndex + 1];
-    train.current.position.set(
-      THREE.MathUtils.lerp(start.x, end.x, mix),
-      0,
-      THREE.MathUtils.lerp(start.z, end.z, mix),
-    );
-    train.current.rotation.y = THREE.MathUtils.lerp(
-      start.rotationY,
-      end.rotationY,
-      mix,
-    );
+    const { count, samples, spacing } = route;
+    // Extrapolate half a car at both ends so the nose starts inside Union.
+    const head = reducedMotion ? count * 0.22 : (time / 23) * (count + spacing * coaches.length) - spacing / 2;
+    for (let i = 0; i < group.children.length; i++) {
+      const car = group.children[i];
+      const cursor = head - i * spacing;
+      car.visible = cursor >= -spacing / 2 && cursor < count + spacing / 2;
+      if (!car.visible) continue;
+      const index = THREE.MathUtils.clamp(Math.floor(cursor), 0, count - 1);
+      const t = cursor - index;
+      const a = samples[index];
+      const b = samples[index + 1];
+      car.position.set(THREE.MathUtils.lerp(a.x, b.x, t), 0, THREE.MathUtils.lerp(a.z, b.z, t));
+      car.rotation.y = THREE.MathUtils.lerp(a.yaw, b.yaw, t);
+    }
   });
 
   return (
-    <group
-      ref={train}
-      position={[initialSample.x, 0, initialSample.z]}
-      rotation-y={initialSample.rotationY}
-      visible={active && phase <= 23}
-    >
-      <RailTrain />
-    </group>
-  );
-}
-
-function ParkedTrain({
-  centerline,
-  laneZ,
-}: {
-  centerline: THREE.CatmullRomCurve3;
-  laneZ: number;
-}) {
-  const placement = useMemo(() => {
-    const progress = 0.22;
-    const point = sampleOffset(centerline, progress, laneZ);
-    const tangent = centerline.getTangentAt(progress);
-    return {
-      position: [point.x, 0, point.z] as Vec3,
-      rotationY: -Math.atan2(tangent.z, tangent.x),
-    };
-  }, [centerline, laneZ]);
-
-  return (
-    <group position={placement.position} rotation-y={placement.rotationY}>
-      <RailTrain />
+    <group ref={train} visible={active}>
+      {coaches.map((coach) => <UnionArtwork key={coach.uuid} geometry={coach} />)}
     </group>
   );
 }
@@ -838,16 +690,7 @@ export default function UnionRailCorridor({
       <SignalGantry centerline={centerline} greenTrack={1} progress={0.5} />
       <SignalGantry centerline={centerline} greenTrack={0} progress={0.82} />
 
-      {reducedMotion ? (
-        <ParkedTrain centerline={centerline} laneZ={TRACK_Z[0]} />
-      ) : (
-        <MovingTrain
-          active={active}
-          centerline={centerline}
-          laneZ={TRACK_Z[0]}
-          phase={0}
-        />
-      )}
+      <RailTrain centerline={centerline} active={active} reducedMotion={reducedMotion} />
     </group>
   );
 }

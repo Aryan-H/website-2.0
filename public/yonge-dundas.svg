@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#232673"/><stop offset=".43" stop-color="#bb4887"/><stop offset=".8" stop-color="#ff9262"/><stop offset="1" stop-color="#401847"/>
+    </linearGradient>
+    <linearGradient id="road" x2=".25" y2="1">
+      <stop stop-color="#081227"/><stop offset=".6" stop-color="#256988"/><stop offset=".72" stop-color="#b1e0f5"/><stop offset=".76" stop-color="#345377"/><stop offset="1" stop-color="#091d38"/>
+    </linearGradient>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#ffdfb8"/><stop offset=".2" stop-color="#ff4b30"/><stop offset=".62" stop-color="#ce1625"/><stop offset="1" stop-color="#600b22"/>
+    </linearGradient>
+    <linearGradient id="teal" x2="1" y2="1">
+      <stop stop-color="#006782"/><stop offset=".52" stop-color="#25bbba"/><stop offset="1" stop-color="#082e6a"/>
+    </linearGradient>
+    <linearGradient id="shop" x2="0" y2="1">
+      <stop stop-color="#4d3840"/><stop offset=".32" stop-color="#f9ce8e"/><stop offset=".75" stop-color="#976144"/><stop offset="1" stop-color="#152236"/>
+    </linearGradient>
+    <pattern id="film" width="64" height="64" patternUnits="userSpaceOnUse">
+      <rect width="64" height="64" fill="#151729"/><rect x="11" y="15" width="42" height="34" rx="4" fill="#d9ddff"/>
+    </pattern>
+    <pattern id="office" width="21" height="32" patternUnits="userSpaceOnUse">
+      <rect width="21" height="32" fill="#172044"/><rect x="3" y="4" width="8" height="14" fill="#b86985"/>
+    </pattern>
+    <g id="wheel">
+      <circle r="83" fill="#0d1221"/><circle r="61" fill="#35425a" stroke="#dae5f0" stroke-width="7"/>
+      <path d="M0-57V57M-57 0H57M-40-40L40 40M-40 40L40-40" stroke="#b1bdca" stroke-width="11"/>
+      <circle r="16" fill="#191c2e"/>
+    </g>
+    <pattern id="foyer" width="256" height="256" patternUnits="userSpaceOnUse">
+      <rect width="256" height="256" fill="url(#shop)"/>
+      <path d="M0 49h256M24 49v207M232 49v207M0 202h256" stroke="#432e30" stroke-width="8"/>
+      <rect x="37" y="66" width="64" height="110" fill="#702d3f"/>
+      <circle cx="69" cy="105" r="25" fill="#ffab57"/>
+      <path d="M46 148h46M53 160h32" stroke="#ffebbe" stroke-width="5"/>
+      <path d="M142 86h78M145 110h72M145 134h72M145 158h72" stroke="#fff0bc" stroke-width="11"/>
+      <path d="M80 25h95" stroke="#fffde6" stroke-width="13"/>
+      <path d="M0 0h256L0 210" fill="#95caff" opacity=".14"/>
+    </pattern>
+  </defs>
+  <rect width="2048" height="2048" fill="#101929"/>
+  <!-- Curved cinema screen -->
+  <rect width="1024" height="768" fill="url(#film)"/>
+  <rect x="64" y="64" width="896" height="640" fill="url(#dusk)"/>
+  <circle cx="640" cy="423" r="179" fill="#ffd98b"/>
+  <path fill="url(#office)" d="M64 700V468h106v-63h82v134h63V384h68v94h48v45h101v-61h59v61h103V394h52v105h44V356h56v98h114v246"/>
+  <path fill="#121430" d="M64 704V546h90v95h92v-88h75v56h72v-87h77v55h66l18-202-30-15v-17l32-7 7-129 8 129 32 7v17l-28 15 22 234h95v-82h94v46h76v-73h48v204z"/>
+  <path d="M532 350h63" stroke="#76efff" stroke-width="7"/>
+  <g fill="#fff8de" font-weight="900" text-anchor="middle">
+    <text x="512" y="134" font-size="32" letter-spacing="10">AN IMAX EXPERIENCE</text>
+    <text x="512" y="253" font-size="115" letter-spacing="5" font-style="italic">AFTER DARK</text>
+    <text x="512" y="671" font-size="36" letter-spacing="15">TORONTO</text>
+  </g>
+  <!-- Car campaign -->
+  <g transform="translate(1024 0)">
+    <rect width="1024" height="768" fill="url(#road)"/>
+    <g fill="#edfaff" text-anchor="middle">
+      <text x="512" y="106" font-size="59" letter-spacing="6" font-weight="bold">BORN FOR THE</text>
+      <text x="512" y="218" font-size="121" font-style="italic" font-weight="900" letter-spacing="8">NIGHT.</text>
+    </g>
+    <path d="M0 379l1024-130M0 408l1024-86M0 696l1024-46" stroke="#7bedff" stroke-width="9"/>
+    <path d="M0 464l1024-76M0 735l1024-62" stroke="#ff625c" stroke-width="8"/>
+    <ellipse cx="520" cy="611" rx="472" ry="36" fill="#07112c"/>
+    <path fill="url(#paint)" d="M68 558l32-114 102-19 164-110q27-18 74-18h182q48 0 86 44l75 76 142 46 42 100-17 34H85z"/>
+    <path d="M237 421l149-93 105-8-21 95zM505 412l21-91h95q37 0 70 40l44 52z" fill="#102739" stroke="#ff998c" stroke-width="8"/>
+    <path d="M310 555l284-66-43 71-214 19zM784 519l151-5 14 62H811z" fill="#401526"/>
+    <path d="M768 463l136 18 18 18-122-9z" fill="#e8ffff"/>
+    <path d="M104 468l89-12-37 24H99" fill="#ffdd8a"/>
+    <use href="#wheel" x="230" y="553"/><use href="#wheel" x="691" y="553"/>
+  </g>
+  <!-- Vertical sneaker banner -->
+  <g transform="translate(0 768)">
+    <rect width="512" height="1024" fill="url(#teal)"/>
+    <path d="M0 864L512 224V80L0 743zM0 974L512 334v-65L0 911z" fill="#92ffe9" opacity=".42"/>
+    <g font-weight="900" font-size="97" font-style="italic" fill="#fff9e4">
+      <text x="25" y="126">MOVE</text><text x="25" y="217">YOUR</text><text x="25" y="308">WAY.</text>
+    </g>
+    <g transform="rotate(-28 257 550)">
+      <path d="M28 614l26-200 92 62 72-6 107 90 128 35 34 52H36z" fill="#fc624c"/>
+      <path d="M29 602l126-6 60 19 256 3 17 41-33 23H199l-57-19H23z" fill="#fff1ca"/>
+      <path d="M54 451l90 48 71-9 55 48-123 29-99-12z" fill="#301e4c"/>
+      <path d="M221 469l-37 42m63-19l-39 42m65-19l-32 39" stroke="#fff7e6" stroke-width="12"/>
+    </g>
+    <text x="256" y="930" text-anchor="middle" font-size="46" font-weight="900" letter-spacing="8" fill="white">RUN / TO</text>
+  </g>
+  <g transform="translate(512 768)">
+    <rect width="1024" height="512" fill="#402161"/>
+    <circle cx="725" cy="258" r="235" fill="#12142d" stroke="#e083f9" stroke-width="8"/>
+    <g stroke="#64508d" fill="none" stroke-width="4">
+      <circle cx="725" cy="258" r="210"/><circle cx="725" cy="258" r="194"/><circle cx="725" cy="258" r="175"/><circle cx="725" cy="258" r="142"/>
+    </g>
+    <circle cx="725" cy="258" r="96" fill="#ff596c"/><circle cx="725" cy="258" r="14" fill="#ffe8a9"/>
+    <g font-weight="900" fill="#ffdc8c" font-size="125" font-style="italic">
+      <text x="35" y="190">SIDE A</text><text x="35" y="315" fill="#ff729a">LIVE!</text>
+    </g>
+    <text x="47" y="428" font-size="38" fill="#fffbef" letter-spacing="9">YONGE ST.</text>
+  </g>
+  <g transform="translate(1536 768)">
+    <rect width="512" height="512" fill="#07182b"/>
+    <g fill="none" stroke="#ffc238" stroke-width="25">
+      <ellipse cx="256" cy="230" rx="201" ry="99"/>
+      <ellipse cx="256" cy="230" rx="130" ry="75"/>
+      <ellipse cx="256" cy="230" rx="62" ry="46"/>
+    </g>
+    <text x="256" y="425" text-anchor="middle" fill="#f6fbff" font-size="74" letter-spacing="5" font-weight="bold">CINEPLEX</text>
+  </g>
+  <g text-anchor="middle" fill="#e4f6ff">
+    <text x="768" y="1368" font-size="70" letter-spacing="8">WINNERS</text>
+    <text x="1280" y="1352" font-size="78" fill="#ffdba6">milestones</text>
+    <text x="1280" y="1391" font-size="28" letter-spacing="8" fill="#ffdba6">GRILL + BAR</text>
+    <text x="1792" y="1368" font-size="75" font-weight="bold" fill="#2beac4">SHARK CLUB</text>
+    <text x="768" y="1500" font-size="90" font-weight="bold" letter-spacing="10" fill="#58bfff">IMAX</text>
+    <text x="1280" y="1496" font-size="74" fill="#ff6966" font-weight="bold">GoodLife</text>
+    <text x="1792" y="1495" font-size="64" fill="#cdacff" font-weight="bold">SHOPPERS</text>
+  </g>
+  <rect x="512" y="1536" width="1536" height="256" fill="url(#foyer)"/>
+  <rect y="1792" width="1024" height="128" fill="#0b58a1"/>
+  <g text-anchor="middle" fill="#fff" font-weight="bold">
+    <text x="256" y="1884" font-size="84">Dundas St</text>
+    <text x="768" y="1884" font-size="84">Yonge St</text>
+    <text x="1280" y="1887" font-size="83" letter-spacing="4">CINEPLEX</text>
+    <text x="1792" y="1881" font-size="61" letter-spacing="4" fill="#ffb568">NOW OPEN</text>
+    <text x="512" y="2017" font-size="76" letter-spacing="8" fill="#71e0ff">ULTRAAVX • IMAX</text>
+    <text x="1536" y="2017" font-size="77" letter-spacing="6" fill="#ffd188">YONGE + DUNDAS</text>
+  </g>
+</svg>

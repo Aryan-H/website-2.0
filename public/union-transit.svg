@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" font-family="Arial,sans-serif">
+  <defs>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#647e88"/><stop offset=".13" stop-color="#d7e1dd"/><stop offset=".7" stop-color="#bdcac8"/><stop offset="1" stop-color="#788e91"/>
+    </linearGradient>
+    <linearGradient id="hall" x2="0" y2="1">
+      <stop stop-color="#885029"/><stop offset=".34" stop-color="#ffe6a0"/><stop offset="1" stop-color="#a85926"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".6" y2="1">
+      <stop stop-color="#162837"/><stop offset=".47" stop-color="#396279"/><stop offset=".49" stop-color="#234455"/><stop offset="1" stop-color="#162639"/>
+    </linearGradient>
+    <g id="go" fill="#fafbe9">
+      <path d="M48 0H27a25 25 0 0 0 0 50h21V27H26v-5h22z"/>
+      <circle cx="76" cy="25" r="25"/><circle cx="76" cy="25" r="6" fill="#23754d"/>
+    </g>
+    <g id="seat">
+      <rect width="82" height="57" rx="11" fill="#112432"/>
+      <rect x="5" y="5" width="72" height="47" rx="6" fill="#ffde9a"/>
+      <path d="M6 49V26q15-6 18 7v16h20V27q17-8 21 7v15" fill="#755647"/>
+      <path d="M13 12h56" stroke="#fff9d1" stroke-width="5"/>
+    </g>
+    <g id="row">
+      <use href="#seat"/><use href="#seat" x="95"/><use href="#seat" x="190"/>
+      <use href="#seat" x="285"/><use href="#seat" x="380"/><use href="#seat" x="475"/>
+      <path d="M190 12h81v43h-81zM476 17h80v37h-80z" fill="#173746" opacity=".53"/>
+    </g>
+    <g id="door">
+      <rect width="102" height="178" rx="7" fill="#18383d"/>
+      <rect x="5" y="5" width="92" height="167" fill="#81999a"/>
+      <path d="M50 2v172M11 160h78" stroke="#283c46" stroke-width="5"/>
+      <path d="M14 21h27v64H14zM61 21h27v64H61z" fill="#142635"/>
+      <path d="M4 172h94" stroke="#ffbd4c" stroke-width="7"/>
+    </g>
+    <g id="fan">
+      <circle r="50" fill="#283b44" stroke="#88999e" stroke-width="6"/>
+      <path d="M-40 0h80M0-40v80M-28-28l56 56M-28 28l56-56" stroke="#637781" stroke-width="10"/>
+      <circle r="12" fill="#182630"/>
+    </g>
+    <g id="cab">
+      <rect width="256" height="256" fill="#278058"/>
+      <path d="M0 0h256v161l-128 49L0 161z" fill="#d3e0db"/>
+      <rect x="12" y="10" width="232" height="123" rx="26" fill="#10252d"/>
+      <path d="M24 123V46h98v77zM134 123V46h98v77z" fill="url(#glass)"/>
+      <path d="M47 121l58-42m48 42l58-42" stroke="#101e28" stroke-width="6"/>
+      <path d="M0 235h256v21H0z" fill="#18292f"/>
+      <use href="#go" transform="translate(78 142) scale(.99)"/>
+      <path d="M71 211h114v15H71z" fill="#19392f"/>
+    </g>
+    <g id="frame">
+      <path d="M0 0h128v256H0z" fill="none" stroke="#332d27" stroke-width="17"/>
+      <path d="M64 0v256M0 72h128M0 166h128" stroke="#2f3435" stroke-width="7"/>
+      <path d="M4 10h120M6 248h116" stroke="#c9a474" stroke-width="5"/>
+    </g>
+    <pattern id="vent" width="13" height="20" patternUnits="userSpaceOnUse">
+      <rect width="13" height="20" fill="#394a54"/><rect width="5" height="20" fill="#869697"/>
+    </pattern>
+    <pattern id="skylight" width="64" height="96" patternUnits="userSpaceOnUse">
+      <rect width="64" height="96" fill="#253946"/>
+      <rect x="4" y="4" width="56" height="86" fill="url(#glass)"/>
+      <path d="M5 73h54" stroke="#d0a573" stroke-width="7"/>
+    </pattern>
+  </defs>
+  <rect width="1024" height="1024" fill="#172530"/>
+  <rect width="1024" height="300" fill="url(#paint)"/>
+  <path d="M0 109h1024v75H0z" fill="#25754b"/>
+  <path d="M0 178h1024M0 274h1024" stroke="#88bc48" stroke-width="10"/>
+  <path d="M0 291h1024" stroke="#294950" stroke-width="20"/>
+  <use href="#row" x="234" y="38"/><use href="#row" x="234" y="201"/>
+  <use href="#go" x="461" y="116"/>
+  <use href="#door" x="110" y="105"/><use href="#door" x="812" y="105"/>
+  <use href="#seat" x="13" y="130"/><use href="#seat" x="929" y="130"/>
+  <text x="258" y="154" font-size="32" font-weight="bold" fill="white">2027</text>
+  <rect x="629" y="120" width="158" height="45" rx="6" fill="#101e21"/>
+  <text x="708" y="152" text-anchor="middle" fill="#ffc257" font-size="26" font-weight="bold">LAKESHORE</text>
+  <rect y="300" width="1024" height="148" fill="#64757d"/>
+  <path d="M0 317h1024M0 431h1024" stroke="#93a1a7" stroke-width="7"/>
+  <path d="M18 328h165v91H18zM841 328h165v91H841zM390 329h244v90H390z" fill="url(#vent)"/>
+  <use href="#fan" x="260" y="374"/><use href="#fan" x="764" y="374"/>
+  <g transform="translate(0 448)">
+    <use href="#cab"/>
+    <text x="128" y="37" font-weight="bold" font-size="24" text-anchor="middle" fill="#ffbd51">LAKESHORE E</text>
+    <g fill="#fff6c8"><circle cx="36" cy="184" r="16"/><circle cx="220" cy="184" r="16"/></g>
+    <use href="#cab" x="256"/>
+    <text x="384" y="36" font-size="24" text-anchor="middle" fill="#ffcf7b">GO TRANSIT</text>
+    <g fill="#ff433e"><circle cx="292" cy="184" r="13"/><circle cx="476" cy="184" r="13"/></g>
+    <rect x="512" width="128" height="256" fill="url(#hall)"/>
+    <rect x="640" width="128" height="256" fill="url(#glass)"/>
+    <rect x="768" width="128" height="256" fill="url(#hall)"/>
+    <use href="#frame" x="512"/><use href="#frame" x="640"/><use href="#frame" x="768"/>
+    <path d="M776 251v-98h112v98z" fill="#563d2e"/>
+    <path d="M832 136v120m-14-80v37m28-37v37" stroke="#d7b477" stroke-width="7"/>
+    <g transform="translate(896 0)">
+      <rect width="128" height="256" fill="#9e1e29"/>
+      <path d="M32 0h64v256H32z" fill="#fff5e3"/>
+      <path d="M64 67l6 27 8-7-4 34 10-16 2 13 7-2-5 19 4 6-24 21 3 15-7-5-8 5 3-15-24-21 5-6-5-19 7 2 2-13 10 16-4-34 8 7z" fill="#b62529"/>
+      <path d="M64 158v34" stroke="#b62529" stroke-width="3"/>
+    </g>
+  </g>
+  <g transform="translate(0 704)">
+    <rect width="768" height="128" fill="#393932"/>
+    <path d="M8 8h752v112H8z" stroke="#bda06a" stroke-width="4" fill="none"/>
+    <text x="384" y="89" font-family="Georgia,serif" font-weight="bold" text-anchor="middle" letter-spacing="10" font-size="66" fill="#ffda95">UNION STATION</text>
+    <rect x="768" width="128" height="128" fill="#26754d"/><use href="#go" x="782" y="39"/>
+    <text x="960" y="84" font-size="62" font-weight="900" font-style="italic" text-anchor="middle" fill="#ffcf46">VIA</text>
+  </g>
+  <g transform="translate(0 832)">
+    <rect width="192" height="192" fill="#5b5444"/>
+    <circle cx="96" cy="96" r="86" fill="#ffdc96" stroke="#332e2b" stroke-width="10"/>
+    <circle cx="96" cy="96" r="69" stroke="#574437" stroke-width="13" fill="none" stroke-dasharray="4 32.13" transform="rotate(-2 96 96)"/>
+    <path d="M56 72l40 24 51-32" fill="none" stroke="#2c3036" stroke-width="10"/>
+    <circle cx="96" cy="96" r="9" fill="#775439"/>
+    <rect x="192" width="512" height="192" fill="url(#skylight)"/>
+    <g transform="translate(704 0)" font-family="monospace">
+      <rect width="320" height="192" fill="#12212a"/>
+      <text x="16" y="39" fill="#faf3df" font-size="28" font-weight="bold">DEPARTURES</text>
+      <path d="M14 52h292" stroke="#6a8b99" stroke-width="3"/>
+      <g fill="#ffc566" font-size="22">
+        <text x="14" y="85">20:15  Oshawa    05</text>
+        <text x="14" y="126">20:32  Hamilton  09</text>
+        <text x="14" y="166">20:48  Kitchener 12</text>
+      </g>
+    </g>
+  </g>
+</svg>

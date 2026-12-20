@@ -1,13 +1,15 @@
 "use client";
 
-import { Html, PerformanceMonitor } from "@react-three/drei";
+import { CameraControls, CameraControlsImpl, Html, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   type ReactNode,
+  type Ref,
 } from "react";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
@@ -32,6 +34,7 @@ import EatonCentreDetailed from "./three/EatonCentreDetailed";
 import GlassApartmentDetailed, { ApartmentTennisCourt } from "./three/GlassApartmentDetailed";
 import McDonaldsDetailed from "./three/McDonaldsDetailed";
 import NeighbourApartmentTTC from "./three/NeighbourApartmentTTC";
+import PopeyesDetailed from "./three/PopeyesDetailed";
 import ShopifyFrontPark from "./three/ShopifyFrontPark";
 import ShopifyOfficeDetailed from "./three/ShopifyOfficeDetailed";
 import UofTAthleticCentre from "./three/UofTAthleticCentre";
@@ -41,7 +44,11 @@ import UnionRailCorridor from "./three/UnionRailCorridor";
 import UnionStationDetailed from "./three/UnionStationDetailed";
 import YongeDundasCineplex from "./three/YongeDundasCineplex";
 
+export type MapZoom = (direction: "in" | "out") => void;
+
 type CitySceneProps = {
+  zoomRef: Ref<MapZoom>;
+  resetView: number;
   selected: DestinationId | null;
   hovered: DestinationId | null;
   onSelect: (id: DestinationId) => void;
@@ -74,6 +81,7 @@ const CN_ROGERS_PLAZA_POSITION: Point = [-11, 0, 4.535];
 const APARTMENT_POSITION: Point = [1.5, 0, -15.25];
 const FORMER_APARTMENT_POSITION: Point = [19, 0, -15.25];
 const NEIGHBOUR_APARTMENT_TTC_POSITION: Point = [10.5, 0, -15.25];
+const POPEYES_POSITION: Point = [10.5, 0, -8.75];
 const BRICK_HOUSE_STREET_POSITION: Point = [-30.5, 0, -5.5];
 const CINEPLEX_POSITION: Point = [1.5, 0, -2.25];
 const MCDONALDS_POSITION: Point = [-23, 0, -8.75];
@@ -208,97 +216,63 @@ const CAMERA_VIEWS: Record<DestinationId, { position: Point; target: Point }> = 
 const BLUE = "#48c6ff";
 const MIDNIGHT = "#020711";
 
+// Bound the orbit target to the city while leaving the camera free to circle it.
+const CITY_BOUNDS = new THREE.Box3(
+  new THREE.Vector3(-31, 1.4, -22),
+  new THREE.Vector3(23, 6, 14),
+);
+
 function CameraRig({
+  zoomRef,
   selected,
+  resetView,
   reducedMotion,
-}: Pick<CitySceneProps, "selected" | "reducedMotion">) {
-  const { camera, pointer } = useThree();
-  const currentTarget = useRef(new THREE.Vector3(...DEFAULT_VIEW.target));
-  const desiredPosition = useRef(new THREE.Vector3());
-  const desiredTarget = useRef(new THREE.Vector3());
-  const panOffset = useRef(new THREE.Vector3());
+  onHover,
+}: Pick<CitySceneProps, "zoomRef" | "selected" | "resetView" | "reducedMotion" | "onHover">) {
+  const controls = useRef<CameraControls>(null);
+  const invalidate = useThree((state) => state.invalidate);
 
-  useEffect(() => {
-    if (!reducedMotion) return;
+  useImperativeHandle(zoomRef, () => (direction) => {
+    const rig = controls.current;
+    if (!rig) return;
+    // Use the pending distance so rapid clicks accumulate during easing.
+    const distance = rig.getSpherical(new THREE.Spherical(), true).radius;
+    void rig.dollyTo(distance * (direction === "in" ? 0.8 : 1.25), !reducedMotion);
+    invalidate();
+  }, [invalidate, reducedMotion]);
 
+  useLayoutEffect(() => {
+    const rig = controls.current;
+    if (!rig) return;
     const view = selected ? CAMERA_VIEWS[selected] : DEFAULT_VIEW;
-    camera.position.fromArray(view.position);
-    currentTarget.current.fromArray(view.target);
-    camera.lookAt(currentTarget.current);
-    camera.updateMatrixWorld();
-  }, [camera, reducedMotion, selected]);
+    rig.setBoundary(CITY_BOUNDS);
+    // Follow the street plane instead of lifting the target into the sky.
+    rig.mouseButtons.right = CameraControlsImpl.ACTION.SCREEN_PAN;
+    // Trackpad pinch can change optical zoom independently of orbit distance.
+    void rig.zoomTo(1, !reducedMotion);
+    void rig.setLookAt(...view.position, ...view.target, !reducedMotion);
+    rig.normalizeRotations();
+    invalidate();
+  }, [selected, resetView, reducedMotion, invalidate]);
 
-  useFrame(({ clock }, delta) => {
-    const view = selected ? CAMERA_VIEWS[selected] : DEFAULT_VIEW;
-
-    if (reducedMotion) {
-      camera.position.fromArray(view.position);
-      currentTarget.current.fromArray(view.target);
-      camera.lookAt(currentTarget.current);
-      return;
-    }
-
-    const time = clock.getElapsedTime();
-    const driftStrength = selected ? 0.025 : 0.085;
-    const pointerStrength = selected ? 0.055 : 0.12;
-
-    // Pan camera and target together. This preserves the architectural
-    // 45-degree view instead of making the city orbit like a game board.
-    panOffset.current.set(
-      pointer.x * pointerStrength + Math.sin(time * 0.12) * driftStrength,
-      pointer.y * pointerStrength * 0.42 +
-        Math.sin(time * 0.09) * driftStrength * 0.24,
-      pointer.x * pointerStrength * 0.78 +
-        Math.sin(time * 0.12) * driftStrength * 0.78,
-    );
-    desiredPosition.current.fromArray(view.position).add(panOffset.current);
-    desiredTarget.current.fromArray(view.target).add(panOffset.current);
-
-    const positionDamping = selected ? 2.35 : 1.75;
-    camera.position.set(
-      THREE.MathUtils.damp(
-        camera.position.x,
-        desiredPosition.current.x,
-        positionDamping,
-        delta,
-      ),
-      THREE.MathUtils.damp(
-        camera.position.y,
-        desiredPosition.current.y,
-        positionDamping,
-        delta,
-      ),
-      THREE.MathUtils.damp(
-        camera.position.z,
-        desiredPosition.current.z,
-        positionDamping,
-        delta,
-      ),
-    );
-    currentTarget.current.set(
-      THREE.MathUtils.damp(
-        currentTarget.current.x,
-        desiredTarget.current.x,
-        positionDamping,
-        delta,
-      ),
-      THREE.MathUtils.damp(
-        currentTarget.current.y,
-        desiredTarget.current.y,
-        positionDamping,
-        delta,
-      ),
-      THREE.MathUtils.damp(
-        currentTarget.current.z,
-        desiredTarget.current.z,
-        positionDamping,
-        delta,
-      ),
-    );
-    camera.lookAt(currentTarget.current);
-  });
-
-  return null;
+  return (
+    <CameraControls
+      ref={controls}
+      minDistance={3}
+      maxDistance={82}
+      minZoom={0.75}
+      maxZoom={5}
+      minPolarAngle={THREE.MathUtils.degToRad(12)}
+      maxPolarAngle={THREE.MathUtils.degToRad(74)}
+      azimuthRotateSpeed={0.6}
+      polarRotateSpeed={0.55}
+      dollySpeed={0.85}
+      dollyToCursor
+      smoothTime={reducedMotion ? 0 : 0.35}
+      draggingSmoothTime={reducedMotion ? 0 : 0.13}
+      onControl={() => onHover(null)}
+    />
+  );
 }
 
 function mulberry32(seed: number) {
@@ -670,6 +644,13 @@ function blocksNeighbourApartmentTTC(building: Building) {
   );
 }
 
+function blocksPopeyes(building: Building) {
+  return (
+    Math.abs(building.x - POPEYES_POSITION[0]) < 3.8 + building.width / 2 &&
+    Math.abs(building.z - POPEYES_POSITION[2]) < 2.55 + building.depth / 2
+  );
+}
+
 function blocksBrickHouseStreet(building: Building) {
   const halfWidth = building.width * 0.5;
   const halfDepth = building.depth * 0.5;
@@ -873,6 +854,7 @@ function createCityData(): CityData {
         blocksUofTFrontField(building) ||
         blocksApartmentBlock(building) ||
         blocksNeighbourApartmentTTC(building) ||
+        blocksPopeyes(building) ||
         blocksBrickHouseStreet(building) ||
         blocksShopifyFrontPark(building) ||
         blocksCineplexBlock(building) ||
@@ -1836,6 +1818,8 @@ const LANDMARK_HIT_BOXES: Record<DestinationId, HitBox[]> = {
   market: [
     [[4.5, 1.16, 0], [15.8, 2.32, 4.7]],
     [[4.5, 2.82, 0], [15.25, 1.4, 2.85]],
+    [[0, 1.25, 2.49], [2.05, 2.35, 0.48]],
+    [[8.4, 1.25, 2.49], [2.05, 2.35, 0.48]],
   ],
   projects: [[[0, 0.65, 0], [6.1, 1.4, 4.9]]],
   hobbies: [[[0, 1.22, 0.1], [4.05, 2.45, 2.8]]],
@@ -1844,11 +1828,12 @@ const LANDMARK_HIT_BOXES: Record<DestinationId, HitBox[]> = {
     [[0, 1.68, 0.15], [3.45, 3.36, 3.75]],
   ],
   overview: [
-    [[0, 0.2, 0], [4.5, 0.4, 4.5]],
+    [[0, 0.34, 0], [4.5, 0.68, 4.5]],
     [[0, 1.1, 0], [2.85, 2.2, 2.85]],
     [[0, 3.05, 0], [1.85, 2.1, 1.85]],
     [[0, 5.75, 0], [1.15, 4.1, 1.15]],
     [[0, 8.15, 0], [2.55, 1.45, 2.55]],
+    [[0, 10.2, 0], [0.82, 0.48, 0.82]],
     [[0, 10.75, 0], [0.6, 4.2, 0.6]],
   ],
 };
@@ -1965,7 +1950,7 @@ function InteractiveLandmark({
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    onHover(id);
+    if (!event.buttons) onHover(id);
   };
 
   const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
@@ -2143,6 +2128,9 @@ function Landmarks(props: CitySceneProps) {
       <group position={UOFT_GREY_BUILDINGS_POSITION}>
         <UofTGreyBuildings />
       </group>
+      <group position={POPEYES_POSITION}>
+        <PopeyesDetailed />
+      </group>
       <group position={NEIGHBOUR_APARTMENT_TTC_POSITION}>
         <NeighbourApartmentTTC />
       </group>
@@ -2246,16 +2234,35 @@ function CityWorld(props: CitySceneProps) {
       <Landmarks {...props} />
       <LandmarkOutline enabled={props.hovered !== null} />
       <FogBanks reducedMotion={props.reducedMotion} />
-      <CameraRig selected={props.selected} reducedMotion={props.reducedMotion} />
+      <CameraRig {...props} />
     </>
   );
 }
 
 export default function CityScene(props: CitySceneProps) {
+  // A browser can fire click after dragging back onto the starting building.
+  const gesture = useRef({ x: 0, y: 0, dragged: false });
+
   return (
     <Canvas
       aria-hidden="true"
-      style={{ cursor: props.hovered ? "pointer" : "default" }}
+      style={{ cursor: props.hovered ? "pointer" : "grab" }}
+      onPointerDownCapture={(event) => {
+        if (event.isPrimary) {
+          gesture.current = { x: event.clientX, y: event.clientY, dragged: false };
+        } else {
+          gesture.current.dragged = true;
+        }
+      }}
+      onPointerMoveCapture={(event) => {
+        const start = gesture.current;
+        if (event.buttons && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) {
+          start.dragged = true;
+        }
+      }}
+      onClickCapture={(event) => {
+        if (gesture.current.dragged) event.stopPropagation();
+      }}
       camera={{
         far: 140,
         fov: 32,

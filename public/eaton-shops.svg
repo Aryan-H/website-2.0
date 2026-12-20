@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="room" x2="0" y2="1">
+      <stop stop-color="#594133"/><stop offset=".38" stop-color="#f7dca4"/><stop offset=".82" stop-color="#b1815b"/><stop offset="1" stop-color="#594238"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#122439"/><stop offset=".56" stop-color="#5997b0"/><stop offset="1" stop-color="#192c40"/>
+    </linearGradient>
+    <pattern id="shelf" width="180" height="86" patternUnits="userSpaceOnUse">
+      <rect width="180" height="86" fill="#3e2e2c"/>
+      <path d="M5 10h14v70H5zM58 22h16v58H58zM123 10h15v70h-15z" fill="#edb478"/>
+      <path d="M20 19h22v61H20zM103 24h18v56h-18z" fill="#5891a6"/>
+      <path d="M42 12h14v68H42zM75 27h25v53H75zM141 19h19v61h-19z" fill="#c96e50"/>
+      <path d="M0 81h180" stroke="#e4cb9a" stroke-width="9"/>
+    </pattern>
+    <pattern id="cosmetics" width="96" height="84" patternUnits="userSpaceOnUse">
+      <rect width="96" height="84" fill="#202129"/>
+      <path d="M5 18h18v54H5zM56 30h33v42H56z" fill="#e7a6a2"/>
+      <path d="M26 36h22v36H26zM64 17h16v13H64z" fill="#ffe5c0"/>
+      <path d="M0 78h96" stroke="#fceef4" stroke-width="7"/>
+    </pattern>
+    <pattern id="knits" width="128" height="85" patternUnits="userSpaceOnUse">
+      <rect width="128" height="85" fill="#c7bba2"/>
+      <rect x="5" y="8" width="118" height="67" rx="12" fill="#963d2d"/>
+      <path d="M8 22h112M8 55h112" stroke="#e0a969" stroke-width="16"/>
+    </pattern>
+    <g id="figure">
+      <path d="M-26 0l6-123h40L26 0H9L0-91-9 0" fill="#2b303a"/>
+      <path d="M-9-184h18v-28h-18z" fill="#d4b595"/>
+      <ellipse cy="-218" rx="18" ry="25" fill="#efe1cd"/>
+      <path d="M-9-196l-29 12-24 78 13 6 24-53-10 55h70l-10-55 24 53 13-6-24-78-29-12q-9 17-18 0" fill="currentColor"/>
+    </g>
+    <g id="store">
+      <rect y="143" width="1024" height="369" fill="url(#room)"/>
+      <path d="M0 143l130 76h764l130-76M0 512l130-65h764l130 65" fill="#8d6d56"/>
+      <path d="M0 479h1024" stroke="#342b28" stroke-width="21"/>
+      <path d="M34 174h173m90 0h169m90 0h169m90 0h169" stroke="#fff5ca" stroke-width="14"/>
+    </g>
+    <g id="glaze">
+      <path d="M408 163h208v349H408z" fill="#3b5364" opacity=".69"/>
+      <path d="M410 508V208h204v300m-102 0V208M213 145v367m598 0V145" fill="none" stroke="#21262d" stroke-width="12"/>
+      <path d="M492 343v56m40 0v-56" stroke="#ffe1b7" stroke-width="9"/>
+      <path d="M163 146h87L69 512H0zM273 146h15L107 512H92zM773 146h146L734 512H588z" fill="#d2efff" opacity=".16"/>
+    </g>
+    <g id="upper">
+      <rect width="1024" height="256" fill="url(#blue)"/>
+      <path d="M0 224V72h1024v152z" fill="#d5a675"/>
+      <path d="M0 206h1024M152 64v159M545 64v159M825 64v159" stroke="#715447" stroke-width="17"/>
+      <path d="M60 40h173m130 0h188m118 0h196" stroke="#fff0ba" stroke-width="12"/>
+      <path d="M65 153h186v49H65zM310 163h80v39h-80zM671 165h183v37H671z" fill="#603734"/>
+      <path d="M600 62h194v150H600zM886 62h138v150H886z" fill="#395164"/>
+      <path d="M175 0h188L222 256H34zM401 0h35L295 256h-35z" fill="#bfe7fc" opacity=".2"/>
+    </g>
+  </defs>
+  <rect width="2048" height="2048" fill="#121a23"/>
+  <g>
+    <use href="#store"/>
+    <rect width="1024" height="143" fill="#262124"/>
+    <text x="512" y="115" text-anchor="middle" font-family="Georgia,serif" font-size="126" letter-spacing="8" fill="#fff9df">Aritzia</text>
+    <use href="#figure" x="107" y="467" color="#ffefcd"/><use href="#figure" x="304" y="467" color="#8a4731"/>
+    <use href="#figure" x="724" y="467" color="#593e37"/><use href="#figure" x="906" y="467" color="#ffefd6"/>
+    <use href="#glaze"/>
+  </g>
+  <g transform="translate(1024 0)">
+    <use href="#store"/>
+    <rect width="1024" height="143" fill="#eceadf"/>
+    <rect x="341" y="3" width="342" height="137" fill="#e42529"/>
+    <text x="512" y="99" text-anchor="middle" font-weight="900" font-size="74" fill="white">UNIQLO</text>
+    <path d="M0 212h402v249H0zM621 212h403v249H621z" fill="url(#knits)"/>
+    <use href="#figure" x="293" y="469" color="#b92e20"/><use href="#figure" x="735" y="469" color="#fffdf5"/>
+    <use href="#glaze"/>
+  </g>
+  <g transform="translate(0 512)">
+    <rect width="1024" height="512" fill="#111019"/>
+    <text x="512" y="104" text-anchor="middle" font-size="86" letter-spacing="23" fill="white">SEPHORA</text>
+    <path d="M0 154h1024M0 227h1024M0 300h1024M0 373h1024M0 446h1024" stroke="#f6e7e3" stroke-width="40"/>
+    <rect x="83" y="181" width="865" height="288" fill="url(#cosmetics)"/>
+    <path d="M225 181h170v282H225zM629 181h170v282H629z" fill="#9d3658"/>
+    <path d="M273 412l19-76 19-104 26-9 1 109 10 80z" fill="#ef7a79"/>
+    <circle cx="716" cy="314" r="68" fill="#f3ba98"/><circle cx="716" cy="314" r="52" fill="#dc696c"/>
+    <use href="#glaze"/>
+  </g>
+  <g transform="translate(1024 512)">
+    <use href="#store"/>
+    <rect width="1024" height="143" fill="#203552"/>
+    <text x="512" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="120" letter-spacing="9" fill="white">indigo</text>
+    <rect y="210" width="1024" height="245" fill="url(#shelf)"/>
+    <path d="M58 383h310v80H58zM651 383h310v80H651z" fill="#805344"/>
+    <path d="M54 373h321M642 373h324" stroke="#ffcd89" stroke-width="24"/>
+    <use href="#glaze"/>
+  </g>
+  <g transform="translate(0 1024)">
+    <use href="#store"/>
+    <rect width="1024" height="143" fill="#111116"/>
+    <text x="512" y="124" text-anchor="middle" font-family="Georgia,serif" font-size="150" letter-spacing="-9" fill="white">ZARA</text>
+    <rect x="238" y="199" width="539" height="271" fill="#8f786a"/>
+    <use href="#figure" x="106" y="465" color="#282225"/><use href="#figure" x="281" y="465" color="#eee6d1"/>
+    <use href="#figure" x="723" y="465" color="#17171f"/><use href="#figure" x="913" y="465" color="#734838"/>
+    <use href="#glaze"/>
+  </g>
+  <g transform="translate(1024 1024)">
+    <use href="#store"/>
+    <rect width="1024" height="143" fill="#193b33"/>
+    <text x="512" y="115" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-style="italic" font-size="125" fill="#f1e4ba">Roots</text>
+    <path fill="#254335" d="M0 462l92-247 94 247zM781 462l119-248 119 248z"/>
+    <use href="#figure" x="282" y="465" color="#375248"/><use href="#figure" x="731" y="465" color="#a3352a"/>
+    <use href="#glaze"/>
+  </g>
+  <g transform="translate(0 1536)">
+    <use href="#upper"/>
+    <rect y="256" width="1024" height="256" fill="#06507b"/>
+    <circle cx="135" cy="384" r="93" fill="#f0fbff"/>
+    <text x="130" y="422" text-anchor="middle" font-size="106" font-weight="bold" letter-spacing="-9" fill="#06507b">CF</text>
+    <g fill="#f3f8fa" text-anchor="middle" font-weight="bold">
+      <text x="612" y="345" font-size="53" letter-spacing="13">TORONTO</text>
+      <text x="612" y="453" font-size="85" letter-spacing="5">EATON CENTRE</text>
+    </g>
+  </g>
+  <g transform="translate(1024 1536)">
+    <rect width="1024" height="512" fill="url(#blue)"/>
+    <path d="M0 0l265 142h494L1024 0M0 512l265-122h494l265 122" fill="#cda276"/>
+    <path d="M68 15h888M168 68h688M260 116h504" stroke="#ffefbd" stroke-width="13"/>
+    <path d="M0 165h1024v220H0z" fill="url(#room)"/>
+    <path d="M120 175h100v207H120zM814 175h100v207H814z" fill="#e6a463"/>
+    <path d="M0 0h1024v512H0z" fill="#1a5573" opacity=".32"/>
+    <path d="M286 0h170L201 512H31zM826 0h68L639 512h-68z" fill="#caf1ff" opacity=".22"/>
+  </g>
+</svg>

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { TransitPanels, UnionArtwork } from "./UnionArtwork";
 
 type Vec3 = [number, number, number];
 
@@ -18,14 +19,8 @@ const COLORS = {
   limestoneHighlight: "#d2c4a7",
   limestoneShadow: "#62594d",
   limestoneDark: "#443f38",
-  glass: "#102a38",
-  glassBlue: "#16475f",
-  warm: "#ffc875",
-  warmDim: "#9b6f3e",
   metal: "#26343b",
   metalLight: "#60717a",
-  paving: "#687277",
-  pavingLight: "#747f83",
   pavingDark: "#4d595f",
   blue: "#54c9ff",
   blueDark: "#0b5b88",
@@ -42,7 +37,6 @@ function StaticBoxes({
   metalness = 0.08,
   receiveShadow = true,
   roughness = 0.78,
-  vertexColors = false,
 }: {
   items: BoxInstance[];
   color: string;
@@ -52,7 +46,6 @@ function StaticBoxes({
   metalness?: number;
   receiveShadow?: boolean;
   roughness?: number;
-  vertexColors?: boolean;
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
 
@@ -88,7 +81,6 @@ function StaticBoxes({
         emissiveIntensity={emissiveIntensity}
         metalness={metalness}
         roughness={roughness}
-        vertexColors={vertexColors}
       />
     </instancedMesh>
   );
@@ -106,7 +98,6 @@ function StaticCylinders({
   receiveShadow = true,
   roughness = 0.78,
   topRadius = 1,
-  vertexColors = false,
 }: {
   items: BoxInstance[];
   color: string;
@@ -119,7 +110,6 @@ function StaticCylinders({
   receiveShadow?: boolean;
   roughness?: number;
   topRadius?: number;
-  vertexColors?: boolean;
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
 
@@ -154,7 +144,6 @@ function StaticCylinders({
         emissiveIntensity={emissiveIntensity}
         metalness={metalness}
         roughness={roughness}
-        vertexColors={vertexColors}
       />
     </instancedMesh>
   );
@@ -168,7 +157,6 @@ function StaticSpheres({
   metalness = 0.04,
   receiveShadow = true,
   roughness = 0.88,
-  vertexColors = false,
 }: {
   items: BoxInstance[];
   color: string;
@@ -177,7 +165,6 @@ function StaticSpheres({
   metalness?: number;
   receiveShadow?: boolean;
   roughness?: number;
-  vertexColors?: boolean;
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
 
@@ -211,7 +198,6 @@ function StaticSpheres({
         emissiveIntensity={emissiveIntensity}
         metalness={metalness}
         roughness={roughness}
-        vertexColors={vertexColors}
       />
     </instancedMesh>
   );
@@ -266,6 +252,8 @@ function StonePavement() {
       for (let column = -1; column <= columns; column += 1) {
         const x = -4.16 + tileWidth * 0.5 + column * tileWidth + offset;
         if (x < -4.16 || x > 4.16) continue;
+        // The solid station footprint completely covers these tiles.
+        if (Math.abs(x) < 3.72 && row >= 4 && row <= 7) continue;
         tiles.push({
           position: [x, 0.055, -2.91 + tileDepth * 0.5 + row * tileDepth],
           scale: [tileWidth - 0.025, 0.025, tileDepth - 0.025],
@@ -302,7 +290,7 @@ function StonePavement() {
         <boxGeometry args={[8.5, 0.05, 6]} />
         <meshStandardMaterial color={COLORS.pavingDark} metalness={0.1} roughness={0.92} />
       </mesh>
-      <StaticBoxes items={pavers} color={COLORS.paving} vertexColors />
+      <StaticBoxes items={pavers} color="#ffffff" />
       <StaticBoxes
         items={frontInlays}
         color={COLORS.blue}
@@ -320,68 +308,113 @@ function StonePavement() {
   );
 }
 
-function WingWindows() {
-  const windows = useMemo<BoxInstance[]>(() => {
-    const items: BoxInstance[] = [];
-    const wingCenters = [-2.68, 2.68];
-    for (const center of wingCenters) {
-      for (let row = 0; row < 2; row += 1) {
-        for (let column = 0; column < 5; column += 1) {
-          const x = center - 0.92 + column * 0.46;
-          const lit = (column * 7 + row * 5 + (center > 0 ? 3 : 0)) % 6 === 1;
-          items.push({
-            position: [x, 0.72 + row * 0.72, 1.318],
-            scale: [0.23, 0.38, 0.035],
-            color: lit ? "#a97845" : row === 0 ? "#153141" : "#102734",
-          });
+function buildStationDetails() {
+  const panels = new TransitPanels();
+  const trim: BoxInstance[] = [];
+  function block(color: string, position: Vec3, scale: Vec3, rotation?: Vec3) {
+    trim.push({ color, position, scale, rotation });
+  }
+  const bronze = "#a37b48";
+  const copper = "#43665e";
+  const stone = COLORS.limestoneLight;
+  const iron = COLORS.metal;
+  const windowTile = (lit: boolean): [number, number, number, number] =>
+    [lit ? 512 : 640, 448, 128, 256];
+
+  // Recessed wing windows, shared sills and the two rows of carved lintels.
+  for (const side of [-1, 1]) {
+    const center = side * 2.68;
+    for (let i = 0; i < 5; i++) {
+      const x = center - 0.92 + i * 0.46;
+      for (const row of [0, 1]) {
+        const y = 0.72 + row * 0.72;
+        panels.upright(windowTile((i + row + side) % 3 !== 0), [x, y, 1.302], 0.244, 0.439);
+        block(stone, [x, y - 0.249, 1.32], [0.322, 0.046, 0.101]);
+        block(stone, [x, y + 0.249, 1.316], [0.31, 0.052, 0.084]);
+        panels.upright(windowTile((i + row) % 3 === 1), [x, y, -1.387], 0.24, 0.445, Math.PI);
+        if (side < 0) {
+          panels.upright(windowTile((i + row) % 2 === 0), [-4.013, y, i * 0.46 - 0.98],
+            0.25, 0.46, -Math.PI / 2);
         }
       }
+      block(COLORS.limestoneHighlight, [x, 2.115, 1.354], [0.127, 0.106, 0.134]);
     }
-    return items;
-  }, []);
+    for (const z of [-1.397, 1.304]) {
+      block(stone, [center, 1.078, z], [2.636, 0.062, 0.112]);
+    }
+    for (const x of [center - 1.221, center + 1.221]) {
+      block(stone, [x, 1.176, 1.323], [0.102, 1.977, 0.104]);
+    }
 
-  const frames = useMemo<BoxInstance[]>(() => {
-    const items: BoxInstance[] = [];
-    for (const center of [-2.68, 2.68]) {
-      for (let row = 0; row < 2; row += 1) {
-        for (let column = 0; column < 5; column += 1) {
-          const x = center - 0.92 + column * 0.46;
-          const y = 0.72 + row * 0.72;
-          items.push(
-            { position: [x - 0.137, y, 1.342], scale: [0.035, 0.51, 0.035] },
-            { position: [x + 0.137, y, 1.342], scale: [0.035, 0.51, 0.035] },
-            { position: [x, y - 0.255, 1.342], scale: [0.31, 0.04, 0.035] },
-            { position: [x, y + 0.255, 1.342], scale: [0.31, 0.04, 0.035] },
-          );
-        }
+    // Low copper skylights break up the long flat roofs in the overview.
+    block(iron, [center, 2.589, -0.332], [2.038, 0.056, 1.12]);
+    for (const pitch of [-1, 1]) {
+      const z = -0.332 + pitch * 0.51;
+      const ridge = -0.332;
+      const left = center - pitch * 0.96;
+      const right = center + pitch * 0.96;
+      panels.quad([192, 832, 512, 192], [left, 2.62, z], [right, 2.62, z],
+        [right, 2.794, ridge], [left, 2.794, ridge]);
+      block(copper, [center, 2.633, z], [2.00, 0.065, 0.059]);
+      for (let j = -1; j <= 1; j++) {
+        block(copper, [center + j * 0.95, 2.702, (ridge + z) / 2], [0.044, 0.052, 0.559],
+          [pitch * 0.33, 0, 0]);
       }
     }
-    return items;
-  }, []);
+    for (const end of [-1, 1]) {
+      const x = center + end * 0.959;
+      const ridge: Vec3 = [x, 2.794, -0.332];
+      panels.quad([2, 325, 14, 82], [x, 2.619, -0.332 + end * 0.51],
+        [x, 2.619, -0.332 - end * 0.51], ridge, ridge);
+    }
+    block(copper, [center, 2.8, -0.332], [2, 0.057, 0.08]);
 
-  return (
-    <group>
-      <StaticBoxes
-        items={windows}
-        color={COLORS.glass}
-        emissive={COLORS.warmDim}
-        emissiveIntensity={0.48}
-        metalness={0.34}
-        roughness={0.22}
-        vertexColors
-      />
-      <StaticBoxes
-        items={frames}
-        color={COLORS.limestoneLight}
-        metalness={0.05}
-        roughness={0.84}
-      />
-    </group>
-  );
+    // Hanging banners and framed departure boards in the forecourt.
+    const banner = side * 1.777;
+    block(bronze, [banner, 2.129, 1.488], [0.468, 0.045, 0.064]);
+    block(iron, [banner, 1.729, 1.46], [0.366, 0.78, 0.048]);
+    panels.upright([896, 448, 128, 256], [banner, 1.729, 1.49], 0.346, 0.75);
+    const board = side * 2.635;
+    block(iron, [board, 0.73, 1.872], [0.762, 0.513, 0.098]);
+    for (const dx of [-0.276, 0.276]) block(iron, [board + dx, 0.28, 1.872], [0.052, 0.437, 0.055]);
+    panels.upright([704, 832, 320, 192], [board, 0.732, 1.926], 0.709, 0.429);
+    panels.upright([side < 0 ? 768 : 896, 704, 128, 128], [side * 0.691, 2.752, 1.322], 0.29, 0.29);
+  }
+
+  for (let i = -2; i <= 2; i++) {
+    panels.upright([768, 448, 128, 256], [i * 0.52, 0.785, 1.384], 0.403, 1.05);
+    panels.upright(windowTile(true), [i * 0.52, 1.7, 1.385], 0.394, 0.678);
+    panels.upright(windowTile(i % 2 === 0), [i * 0.532, 1.462, -1.37], 0.371, 1.24, Math.PI);
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = -1.3 + i * 0.52;
+    block(stone, [x, 0.381, 1.52], [0.254, 0.252, 0.254]);
+    block(COLORS.limestoneHighlight, [x, 2.26, 1.52], [0.225, 0.072, 0.22]);
+    block(bronze, [x, 2.208, 1.52], [0.17, 0.032, 0.17]);
+  }
+  block(bronze, [0, 2.404, 1.645], [2.428, 0.354, 0.066]);
+  panels.upright([0, 704, 768, 128], [0, 2.407, 1.685], 2.378, 0.322);
+  block(COLORS.limestoneLight, [0, 2.927, 1.303], [0.535, 0.528, 0.335]);
+  panels.upright([0, 832, 192, 192], [0, 2.927, 1.477], 0.482, 0.482);
+  block(copper, [0, 3.202, 1.304], [0.598, 0.058, 0.399]);
+  block(copper, [0, 3.244, -0.43], [2.203, 0.043, 1.852]);
+  for (let i = -4; i <= 4; i++) block(iron, [i * 0.236, 3.277, -0.43], [0.028, 0.04, 1.828]);
+  panels.upright([0, 704, 768, 128], [0, 2.462, -1.387], 2.483, 0.413, Math.PI);
+
+  // Wedge joints around the rail arch, kept clear of the moving coaches.
+  for (let i = -7; i <= 7; i++) {
+    const angle = i * Math.PI / 14;
+    block(i === 0 ? stone : COLORS.limestoneShadow,
+      [4.133, 1.075 + 1.12 * Math.cos(angle), 1.12 * Math.sin(angle)],
+      [0.027, i === 0 ? 0.21 : 0.126, i === 0 ? 0.172 : 0.024], [angle, 0, 0]);
+  }
+  return { trim, artwork: panels.build() };
 }
 
+const station = buildStationDetails();
+
 function Colonnade() {
-  const columns = useMemo(() => Array.from({ length: 11 }, (_, index) => -1.3 + index * 0.26), []);
+  const columns = useMemo(() => Array.from({ length: 6 }, (_, index) => -1.3 + index * 0.52), []);
   const columnBodies = useMemo<BoxInstance[]>(
     () =>
       columns.map((x) => ({
@@ -406,31 +439,12 @@ function Colonnade() {
       })),
     [columns],
   );
-  const colonnadeWindows = useMemo<BoxInstance[]>(
-    () =>
-      [-0.9, -0.45, 0, 0.45, 0.9].map((x, index) => ({
-        position: [x, 1.1, 1.39],
-        scale: [0.26, 0.92, 0.03],
-        color: index === 1 || index === 3 ? "#8f683f" : COLORS.glass,
-      })),
-    [],
-  );
-
   return (
     <group>
       <mesh castShadow position={[0, 1.35, 1.285]} receiveShadow>
         <boxGeometry args={[2.86, 1.76, 0.18]} />
         <meshStandardMaterial color={COLORS.limestoneShadow} roughness={0.86} />
       </mesh>
-      <StaticBoxes
-        items={colonnadeWindows}
-        color={COLORS.glass}
-        emissive={COLORS.warmDim}
-        emissiveIntensity={0.42}
-        metalness={0.24}
-        roughness={0.24}
-        vertexColors
-      />
       <StaticCylinders
         items={columnBodies}
         bottomRadius={1}
@@ -457,62 +471,6 @@ function Colonnade() {
         <boxGeometry args={[3.24, 0.095, 0.42]} />
         <meshStandardMaterial color={COLORS.limestone} roughness={0.83} />
       </mesh>
-    </group>
-  );
-}
-
-function CentralClock() {
-  const markers = useMemo<BoxInstance[]>(
-    () =>
-      Array.from({ length: 12 }, (_, index) => {
-        const angle = (index / 12) * Math.PI * 2;
-        return {
-          position: [Math.sin(angle) * 0.16, Math.cos(angle) * 0.16, 0.062],
-          rotation: [0, 0, -angle],
-          scale: [0.012, index % 3 === 0 ? 0.04 : 0.025, 0.012],
-        };
-      }),
-    [],
-  );
-  const hands = useMemo<BoxInstance[]>(
-    () => [
-      {
-        position: [0.035, 0.055, 0.07],
-        rotation: [0, 0, -0.55],
-        scale: [0.018, 0.125, 0.014],
-      },
-      {
-        position: [-0.035, -0.005, 0.072],
-        rotation: [0, 0, 0.95],
-        scale: [0.014, 0.09, 0.014],
-      },
-    ],
-    [],
-  );
-
-  return (
-    <group position={[0, 2.91, 1.4]}>
-      <mesh castShadow rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[0.255, 0.255, 0.085, 24]} />
-        <meshStandardMaterial color={COLORS.limestoneLight} roughness={0.68} />
-      </mesh>
-      <mesh position={[0, 0, 0.048]}>
-        <circleGeometry args={[0.205, 24]} />
-        <meshStandardMaterial
-          color="#e3d4b0"
-          emissive={COLORS.warmDim}
-          emissiveIntensity={0.22}
-          roughness={0.63}
-        />
-      </mesh>
-      <StaticBoxes items={markers} color="#423d34" receiveShadow={false} roughness={0.56} />
-      <StaticBoxes
-        items={hands}
-        color="#2b302f"
-        metalness={0.3}
-        receiveShadow={false}
-        roughness={0.44}
-      />
     </group>
   );
 }
@@ -610,9 +568,9 @@ function BuildingShell() {
       </mesh>
 
       <StaticBoxes items={parapets} color={COLORS.limestoneLight} roughness={0.82} />
-      <WingWindows />
+      <StaticBoxes items={station.trim} color="#ffffff" />
       <Colonnade />
-      <CentralClock />
+      <UnionArtwork geometry={station.artwork} />
     </group>
   );
 }
@@ -682,15 +640,6 @@ function EastRailPortal() {
 }
 
 function EntranceStepsAndDoors() {
-  const doors = useMemo<BoxInstance[]>(
-    () =>
-      [-0.88, -0.44, 0, 0.44, 0.88].map((x, index) => ({
-        position: [x, 0.68, 1.405] as Vec3,
-        scale: [0.25, 0.86, 0.04] as Vec3,
-        color: index % 2 === 0 ? "#16384a" : "#7f5f3f",
-      })),
-    [],
-  );
   const steps = useMemo<BoxInstance[]>(
     () =>
       [0, 1, 2].map((step) => ({
@@ -718,15 +667,6 @@ function EntranceStepsAndDoors() {
 
   return (
     <group>
-      <StaticBoxes
-        items={doors}
-        color={COLORS.glass}
-        emissive={COLORS.warmDim}
-        emissiveIntensity={0.42}
-        metalness={0.3}
-        roughness={0.22}
-        vertexColors
-      />
       <StaticBoxes castShadow items={steps} color={COLORS.limestoneLight} roughness={0.9} />
       <StaticBoxes items={finialPosts} color={COLORS.limestoneHighlight} roughness={0.84} />
       <StaticSpheres items={finialCaps} color={COLORS.limestoneHighlight} roughness={0.76} />
@@ -789,7 +729,7 @@ function PlazaPlanters() {
         topRadius={0.882}
       />
       <StaticCylinders items={soil} color="#3d3329" radialSegments={12} roughness={1} />
-      <StaticSpheres items={foliage} color={COLORS.foliage} roughness={0.95} vertexColors />
+      <StaticSpheres items={foliage} color="#ffffff" roughness={0.95} />
     </group>
   );
 }

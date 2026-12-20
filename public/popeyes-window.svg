@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="384" viewBox="0 0 768 384">
+  <defs>
+    <linearGradient id="room" x2="0" y2="1">
+      <stop stop-color="#352623"/><stop offset=".52" stop-color="#91512d"/><stop offset="1" stop-color="#251d20"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#ffcb81" stop-opacity=".75"/><stop offset="1" stop-color="#df7624" stop-opacity="0"/>
+    </radialGradient>
+    <g id="booth">
+      <path d="M0 380V256q0-13 12-13h24v94h105v43" fill="#572423"/>
+      <path d="M36 336v-17h108v17" fill="#aa5036"/>
+      <path d="M76 260h104v13H76zM125 273h10v104h-10z" fill="#251f21"/>
+      <path d="M76 256h104v5H76z" fill="#d89355"/>
+      <path d="M108 231h15l-2 25h-11z" fill="#ebc99b"/>
+      <path d="M114 231l-3-12" stroke="#f9dbb1" stroke-width="3"/>
+      <ellipse cx="94" cy="123" rx="94" ry="131" fill="url(#lamp)"/>
+      <path d="M94 0v57" stroke="#211d20" stroke-width="5"/>
+      <path d="M66 83q28-63 56 0z" fill="#251d1b"/>
+      <ellipse cx="94" cy="84" rx="27" ry="6" fill="#ffe4a3"/>
+    </g>
+  </defs>
+  <rect width="768" height="384" fill="url(#room)"/>
+  <path d="M0 171h768v50H0z" fill="#b06134"/>
+  <path d="M0 167h768v9H0zM0 215h768v8H0z" fill="#562b1f"/>
+  <use href="#booth"/><use href="#booth" x="192"/><use href="#booth" x="384"/><use href="#booth" x="576"/>
+  <g transform="translate(405 54)">
+    <rect width="148" height="198" rx="4" fill="#ab401d" stroke="#edcc97" stroke-width="4"/>
+    <text x="74" y="37" text-anchor="middle" fill="#ffedcd" font-family="Arial,sans-serif" font-weight="900" font-size="23">SPICY</text>
+    <text x="74" y="62" text-anchor="middle" fill="#ffedcd" font-family="Arial,sans-serif" font-weight="700" font-size="17">SANDWICH</text>
+    <path fill="#e49540" d="M14 116c0-47 117-54 120 0zM18 149h111q0 25-28 25H45q-27 0-27-25"/>
+    <path fill="#78391b" stroke="#f6b552" stroke-width="5" d="M9 138l8-17 18 2 13-9 23 6 18-4 21 6 18-3 13 13-11 16-36-4-18 7-26-7-30 4z"/>
+  </g>
+  <path fill="#4b7e94" opacity=".16" d="M0 0h768v384H0z"/>
+  <path fill="#add7e9" opacity=".09" d="M85 0h120L39 384H0V203zM235 0h24L93 384H69zM676 0h60L570 384h-60z"/>
+</svg>

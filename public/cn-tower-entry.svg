@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="96" viewBox="0 0 512 96">
+  <rect width="512" height="96" fill="#112533"/>
+  <path d="M0 4h512M0 92h512" stroke="#69ccf0" stroke-width="4"/>
+  <path d="M51 15l6 13 8-5-4 23 12-11 2 7 9-2-5 13 4 4-23 14 2 5-10-3v10h-3V73l-10 3 2-5-23-14 4-4-5-13 9 2 2-7 12 11-4-23 8 5z" fill="#ef4c49"/>
+  <text x="103" y="68" fill="#effaff" font-family="Arial,sans-serif" font-size="56" font-weight="bold" letter-spacing="6">CN TOWER</text>
+</svg>

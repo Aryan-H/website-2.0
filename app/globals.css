@@ -29,6 +29,7 @@ a { text-decoration: none; }
 .desktop-site { position: relative; min-height: 100dvh; overflow: hidden; isolation: isolate; background: var(--ink); }
 .scene-layer, .scene-layer > div, .scene-layer canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 .scene-layer { z-index: 0; }
+.scene-layer canvas:active { cursor: grabbing; }
 .scene-grain, .scene-vignette { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .scene-grain { opacity: .09; background: repeating-radial-gradient(circle at 20% 30%, transparent 0, rgba(255,255,255,.08) 1px, transparent 2px, transparent 5px); mix-blend-mode: soft-light; }
 .scene-vignette { background: radial-gradient(ellipse at 50% 47%, transparent 42%, rgba(1,5,13,.2) 78%, rgba(1,5,13,.52) 115%), linear-gradient(180deg, rgba(1,5,13,.62), transparent 18%, transparent 78%, rgba(1,5,13,.58)); }
@@ -66,7 +67,35 @@ a { text-decoration: none; }
 .destination-rail button > strong { min-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; font-size: 8px; text-transform: uppercase; }
 .destination-rail button:hover, .destination-rail button:focus-visible, .destination-rail button.is-active { grid-template-columns: auto auto 1fr; border-color: rgba(115,195,245,.25); background: rgba(6,20,34,.48); color: #d8edfa; }
 .destination-rail button:hover strong, .destination-rail button:focus-visible strong, .destination-rail button.is-active strong { opacity: 1; }
-.explore-hint { position: absolute; z-index: 15; top: 88px; left: 3vw; display: flex; align-items: center; gap: 7px; color: rgba(158,187,204,.58); font: 500 7px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.explore-hint { pointer-events: none; position: absolute; z-index: 15; top: 88px; left: 3vw; display: flex; align-items: center; gap: 7px; color: rgba(158,187,204,.58); font: 500 7px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.map-zoom {
+  position: absolute;
+  z-index: 20;
+  right: 2vw;
+  bottom: 16px;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(4, 14, 27, .78);
+  backdrop-filter: blur(10px);
+}
+.map-zoom button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 40px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #c4e5f7;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color .15s, background .15s;
+}
+.map-zoom button + button { border-left: 1px solid var(--line); }
+.map-zoom button:is(:hover, :focus-visible) { background: rgba(71,183,255,.14); color: var(--cyan); }
+.map-zoom button:active { background: rgba(71,183,255,.26); }
+
 .scene-credit { position: absolute; z-index: 12; right: 15px; top: 50%; display: flex; gap: 15px; color: rgba(177,204,219,.35); font: 500 6px/1 var(--mono); letter-spacing: .16em; writing-mode: vertical-rl; transform: translateY(-50%); }
 
 .scene-loading { display: grid; place-content: center; background: radial-gradient(circle at 55% 45%, #0a2942, var(--ink) 60%); }
