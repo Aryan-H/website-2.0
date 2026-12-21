@@ -39,7 +39,8 @@ import CoastalGround, {
   shorelineZAtX,
 } from "./three/CoastalGround";
 import EatonCentreDetailed from "./three/EatonCentreDetailed";
-import GlassApartmentDetailed, { ApartmentTennisCourt } from "./three/GlassApartmentDetailed";
+import BadmintonCourt from "./three/BadmintonCourt";
+import GlassApartmentDetailed from "./three/GlassApartmentDetailed";
 import Harbourfront from "./three/Harbourfront";
 import McDonaldsDetailed from "./three/McDonaldsDetailed";
 import NeighbourApartmentTTC from "./three/NeighbourApartmentTTC";
@@ -247,6 +248,9 @@ const DEFAULT_VIEW = {
   target: [0, 1.5, -2] as Point,
 };
 
+const DEFAULT_DISTANCE = new THREE.Vector3(...DEFAULT_VIEW.position)
+  .distanceTo(new THREE.Vector3(...DEFAULT_VIEW.target));
+
 const CAMERA_VIEWS: Record<DestinationId, { position: Point; target: Point }> = {
   about: createCinematicView(
     [APARTMENT_POSITION[0], 4.5, APARTMENT_POSITION[2]],
@@ -313,8 +317,8 @@ function CameraRig({
     <CameraControls
       ref={controls}
       minDistance={3}
-      maxDistance={82}
-      minZoom={0.75}
+      maxDistance={DEFAULT_DISTANCE}
+      minZoom={1}
       maxZoom={5}
       minPolarAngle={THREE.MathUtils.degToRad(12)}
       maxPolarAngle={THREE.MathUtils.degToRad(74)}
@@ -901,52 +905,6 @@ function createCityData(): CityData {
       addBuildingWindows(building, random, steadyWindows, changingWindows);
     }
   }
-
-  // These are the three neighboring buildings displaced by the gym's earlier
-  // eastward block move. Keeping their original proportions preserves that
-  // first swap while the foreground/back-block swap above changes only z.
-  const relocatedGymBlock: Building[] = [
-    {
-      x: -25.24,
-      z: -17.16,
-      width: 1.24,
-      depth: 1.11,
-      height: 2.18,
-      tone: 0.35,
-      protectedSightline: false,
-    },
-    {
-      x: -23.15,
-      z: -17.01,
-      width: 1.48,
-      depth: 0.93,
-      height: 1.69,
-      tone: 0.624,
-      protectedSightline: false,
-    },
-    {
-      x: -22.89,
-      z: -15.04,
-      width: 0.86,
-      depth: 1.5,
-      height: 4.76,
-      tone: 0.618,
-      protectedSightline: false,
-    },
-  ];
-  relocatedGymBlock.forEach((building) => {
-    if (blocksUnionRailCorridor(building)) {
-      addBuildingWindows(
-        building,
-        random,
-        discardedRailWindows,
-        discardedRailWindows,
-      );
-      return;
-    }
-    buildings.push(building);
-    addBuildingWindows(building, random, steadyWindows, changingWindows);
-  });
 
   return { buildings, steadyWindows, changingWindows };
 }
@@ -1711,7 +1669,7 @@ function Landmarks(props: WorldProps) {
         />
       </group>
       <group position={APARTMENT_POSITION}>
-        <ApartmentTennisCourt />
+        <BadmintonCourt reducedMotion={props.reducedMotion} />
       </group>
       <group position={LANDMARKS.experience.position}>
         <ShopifyFrontPark />
