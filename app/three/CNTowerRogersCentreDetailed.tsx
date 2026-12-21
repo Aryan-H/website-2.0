@@ -1,8 +1,10 @@
 "use client";
 
+import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { shorelineZAtX } from "./CoastalGround";
 
 type Vec3 = [number, number, number];
 
@@ -111,7 +113,9 @@ function StaticBoxes({
 function StaticBeams({
   items,
   color,
+  lit = false,
 }: {
+  lit?: boolean;
   items: BeamInstance[];
   color: string;
 }) {
@@ -145,8 +149,9 @@ function StaticBeams({
       args={[undefined, undefined, items.length]}
       raycast={() => undefined}
     >
-      <cylinderGeometry args={[1, 1, 1, 6]} />
-      <meshStandardMaterial color={color} metalness={0.18} roughness={0.55} />
+      <cylinderGeometry args={[1, 1, 1, 5, 1, true]} />
+      {lit ? <meshBasicMaterial color={color} toneMapped={false} />
+        : <meshStandardMaterial color={color} metalness={0.18} roughness={0.55} />}
     </instancedMesh>
   );
 }
@@ -236,31 +241,32 @@ function StaticFoliage({ items, color }: { items: BoxInstance[]; color: string }
       raycast={() => undefined}
     >
       <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color={color} roughness={0.88} vertexColors />
+      <meshStandardMaterial color={color} roughness={0.88} />
     </instancedMesh>
   );
 }
 
-type PlazaFixture = {
-  x: number;
-  z: number;
-  yaw?: number;
-};
+export const CN_ROGERS_PLAZA_POSITION = [-11, 0, 4.535] as const;
 
 const PLAZA_TREES = [
   { x: -6.72, z: -2.38, scale: 0.86 },
   { x: -0.42, z: -2.48, scale: 0.78 },
-  { x: 6.78, z: -1, scale: 0.78 },
+  { x: 6.78, z: -1.97, scale: 0.78 },
+  { x: 6.64, z: 3.08, scale: 0.77 },
+  { x: -0.37, z: 3.99, scale: 0.68 },
   { x: -6.77, z: 2.38, scale: 0.76 },
 ] as const;
 
-const PLAZA_LAMPS: readonly PlazaFixture[] = [
+const PLAZA_LAMPS = [
   { x: -5.55, z: -2.56 },
   { x: -2.25, z: -2.56 },
   { x: 1.85, z: -2.56 },
   { x: 5.62, z: -2.56 },
-  { x: 1.45, z: 3.35 },
-];
+  { x: -6.62, z: 3.65 },
+  { x: -3.05, z: 4.04 },
+  { x: 3.35, z: 3.5 },
+  { x: 6.98, z: 0.17 },
+] as const;
 
 function PlazaTrees() {
   const planterBodies = useMemo<BoxInstance[]>(
@@ -336,7 +342,7 @@ function PlazaTrees() {
         roughness={0.9}
         topRadius={0.72}
       />
-      <StaticFoliage color="#164433" items={crowns} />
+      <StaticFoliage color="#ffffff" items={crowns} />
     </group>
   );
 }
@@ -377,8 +383,8 @@ function PlazaLamps() {
   const bulbs = useMemo<BoxInstance[]>(
     () =>
       PLAZA_LAMPS.map((lamp, index) => ({
-        position: [lamp.x + (index % 2 === 0 ? 0.25 : -0.25), 1.365, lamp.z],
-        scale: [0.17, 0.014, 0.1],
+        position: [lamp.x + (index % 2 === 0 ? 0.25 : -0.25), 1.372, lamp.z],
+        scale: [0.184, 0.055, 0.154],
       })),
     [],
   );
@@ -408,19 +414,19 @@ function PlazaLamps() {
 }
 
 function StadiumEntryGates() {
-  const gateCenters = useMemo(() => [-1.35, -0.85, -0.35, 0.15], []);
+  const gateCenters = useMemo(() => [-0.75, -0.25, 0.25, 0.75], []);
   const cabinets = useMemo<BoxInstance[]>(
     () =>
       gateCenters.flatMap((x) => [
-        { position: [x, 0.31, 2.51], scale: [0.14, 0.48, 0.28] },
-        { position: [x, 0.58, 2.51], scale: [0.18, 0.08, 0.32] },
+        { position: [x, 0.31, 0], scale: [0.14, 0.48, 0.28] },
+        { position: [x, 0.58, 0], scale: [0.18, 0.08, 0.32] },
       ]),
     [gateCenters],
   );
   const scanners = useMemo<BoxInstance[]>(
     () =>
       gateCenters.map((x) => ({
-        position: [x, 0.63, 2.53],
+        position: [x, 0.63, 0.02],
         scale: [0.09, 0.018, 0.18],
       })),
     [gateCenters],
@@ -435,7 +441,7 @@ function StadiumEntryGates() {
           position: [
             x + directionX * armLength * 0.5,
             0.47 + directionY * armLength * 0.5,
-            2.365,
+            -0.145,
           ] as Vec3,
           rotation: [0, 0, rotationZ] as Vec3,
           scale: [0.018, armLength, 0.018] as Vec3,
@@ -445,16 +451,16 @@ function StadiumEntryGates() {
   }, [gateCenters]);
   const laneRails = useMemo<BoxInstance[]>(
     () =>
-      [-1.61, -1.1, -0.6, -0.1, 0.41].flatMap((x) => [
-        { position: [x, 0.45, 2.31], scale: [0.035, 0.74, 0.035] },
-        { position: [x, 0.45, 2.72], scale: [0.035, 0.74, 0.035] },
-        { position: [x, 0.63, 2.515], scale: [0.035, 0.035, 0.41] },
+      [-1, -0.5, 0, 0.5, 1].flatMap((x) => [
+        { position: [x, 0.45, -0.205], scale: [0.035, 0.74, 0.035] },
+        { position: [x, 0.45, 0.205], scale: [0.035, 0.74, 0.035] },
+        { position: [x, 0.63, 0], scale: [0.035, 0.035, 0.41] },
       ]),
     [],
   );
 
   return (
-    <group>
+    <group position={[-1.81, 0.02, 2.82]} rotation-y={0.59} scale={0.87}>
       <StaticBoxes
         items={cabinets}
         color="#364952"
@@ -487,7 +493,8 @@ function CNTowerBollards() {
   const positions = useMemo(
     () =>
       Array.from({ length: 10 }, (_, index) => {
-        const angle = Math.PI * (0.12 + index * (0.76 / 9));
+        // Leave a wider opening at the tower doors, which face 45 degrees.
+        const angle = Math.PI * (index < 2 ? 0.1 + index * 0.075 : 0.33 + (index - 2) * 0.069);
         return {
           x: 4 + Math.cos(angle) * 2.97,
           z: -0.285 + Math.sin(angle) * 2.97,
@@ -564,7 +571,7 @@ function PlazaRailings() {
 function PlazaKiosksAndStreetFurniture() {
   const bins = useMemo<BoxInstance[]>(
     () => [
-      { position: [-4.74, 0.31, 3.35], scale: [0.3, 0.55, 0.3] },
+      { position: [-3.65, 0.31, 4.21], scale: [0.3, 0.55, 0.3] },
       { position: [1.22, 0.31, -2.48], scale: [0.3, 0.55, 0.3] },
     ],
     [],
@@ -580,7 +587,7 @@ function PlazaKiosksAndStreetFurniture() {
 
   return (
     <group>
-      <group position={[0.57, 0, 1.12]}>
+      <group position={[-0.34, 0.05, -1.68]}>
         <mesh position={[0, 0.49, 0]} raycast={() => undefined}>
           <boxGeometry args={[0.42, 0.94, 0.32]} />
           <meshStandardMaterial color="#354852" metalness={0.52} roughness={0.38} />
@@ -598,7 +605,7 @@ function PlazaKiosksAndStreetFurniture() {
           <meshStandardMaterial color="#718087" metalness={0.6} roughness={0.3} />
         </mesh>
       </group>
-      <group position={[0.95, 0, -1.56]}>
+      <group position={[0.95, 0.025, -1.56]}>
         <mesh position={[0, 0.66, 0]} raycast={() => undefined}>
           <boxGeometry args={[0.18, 1.22, 0.2]} />
           <meshStandardMaterial color="#384d58" metalness={0.5} roughness={0.38} />
@@ -641,156 +648,161 @@ function PlazaKiosksAndStreetFurniture() {
   );
 }
 
-function WaterfrontPlantingBand() {
-  const shrubs = useMemo<BoxInstance[]>(
-    () =>
-      Array.from({ length: 15 }, (_, index) => ({
-        position: [-6.55 + index * 0.42, 0.43 + (index % 3) * 0.025, 4.27 + (index % 2) * 0.08] as Vec3,
-        rotation: [0.06 * (index % 2), index * 0.71, -0.04 * (index % 3)] as Vec3,
-        scale: [0.25 + (index % 3) * 0.025, 0.24 + (index % 4) * 0.025, 0.22 + (index % 2) * 0.035] as Vec3,
-        color: index % 3 === 0 ? "#285844" : index % 3 === 1 ? "#1f4d3b" : "#31634b",
-      })),
-    [],
-  );
+// Map the paving in world units so the curved waterfront edge doesn't stretch
+// the stonework. The outermost strip tucks just under the existing sidewalk.
+function buildPaving() {
+  const floor = new THREE.PlaneGeometry(14.4, 8, 18, 1);
+  floor.rotateX(-Math.PI / 2).translate(0, 0.073, 1.15);
+  const { position, uv } = floor.attributes;
+  for (let i = 0; i < position.count; i++) {
+    if (position.getZ(i) < 0) continue;
+    const z = shorelineZAtX(position.getX(i) + CN_ROGERS_PLAZA_POSITION[0])
+      - CN_ROGERS_PLAZA_POSITION[2] - 4.1;
+    position.setZ(i, z);
+    uv.setY(i, (5.15 - z) / 8);
+  }
+  return floor;
+}
 
+// A shallow vault follows the east gate around to the west lip of the tower
+// pavilion. Its ribs, glass and light strips share the same cross sections.
+function buildArcade() {
+  const path = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(-0.5, 0.84, 1.03),
+    new THREE.Vector3(0.62, 1.28, 1.34),
+    new THREE.Vector3(1.26, 1.02, 0.38),
+    new THREE.Vector3(2.31, 0.59, 0.13),
+  );
+  const frame: BeamInstance[] = [];
+  const trim: BeamInstance[] = [];
+  const panels: number[] = [];
+  const indices: number[] = [];
+  const spans = 16;
+  const sections = Array.from({ length: spans + 1 }, (_, i) => {
+    const t = i / spans;
+    const center = path.getPoint(t);
+    const normal = path.getTangent(t).cross(new THREE.Vector3(0, 1, 0)).normalize();
+    return (side: number, dy = 0): Vec3 => [
+      center.x + normal.x * side * 0.46,
+      center.y + (1 - side * side) * 0.12 + dy,
+      center.z + normal.z * side * 0.46,
+    ];
+  });
+  sections.forEach((at, i) => {
+    for (let j = 0; j <= 4; j++) {
+      const side = j / 2 - 1;
+      const index = panels.length / 3;
+      panels.push(...at(side));
+      if (j > 0) {
+        frame.push({ start: at(side - 0.5), end: at(side), radius: i % 4 ? 0.012 : 0.025 });
+        if (i > 0) indices.push(index - 6, index - 5, index, index - 6, index, index - 1);
+      }
+    }
+    if (!i) return;
+    const prev = sections[i - 1];
+    frame.push({ start: prev(0), end: at(0), radius: 0.019 });
+    for (const side of [-1, 1]) {
+      frame.push({ start: prev(side), end: at(side), radius: 0.042 });
+      trim.push({ start: prev(side * 1.058, -0.029), end: at(side * 1.058, -0.029), radius: 0.022 });
+      if (i % 4 === 0 && i < spans) {
+        const [x, y, z] = at(side);
+        const fork: Vec3 = [x, y - 0.29, z];
+        frame.push({ start: [x, 0.073, z], end: fork, radius: 0.039 });
+        for (const offset of [-1, 1]) {
+          frame.push({ start: fork, end: sections[i + offset](side), radius: 0.024 });
+        }
+      }
+    }
+  });
+  const glass = new THREE.BufferGeometry();
+  glass.setAttribute("position", new THREE.Float32BufferAttribute(panels, 3));
+  glass.setIndex(indices);
+  glass.computeVertexNormals();
+  return { glass, frame, trim };
+}
+
+function PlazaArcade() {
+  const { glass, frame, trim } = useMemo(() => buildArcade(), []);
   return (
     <group>
-      <mesh position={[-3.6, 0.15, 4.27]} raycast={() => undefined} receiveShadow>
-        <boxGeometry args={[7.05, 0.24, 1]} />
-        <meshStandardMaterial color="#69757a" metalness={0.12} roughness={0.82} />
+      <mesh geometry={glass} raycast={() => undefined}>
+        <meshStandardMaterial color="#397598" emissive="#123b51" roughness={0.22}
+          metalness={0.36} transparent opacity={0.78} depthWrite={false} side={THREE.DoubleSide} forceSinglePass />
       </mesh>
-      <mesh position={[-3.6, 0.285, 4.27]} raycast={() => undefined} receiveShadow>
-        <boxGeometry args={[6.7, 0.05, 0.72]} />
-        <meshStandardMaterial color="#25352d" metalness={0.02} roughness={0.98} />
-      </mesh>
-      <StaticFoliage color="#285844" items={shrubs} />
+      <StaticBeams items={frame} color="#b2c4ca" />
+      <StaticBeams items={trim} color="#70d5ff" lit />
     </group>
   );
 }
 
-function PlazaWaterfrontFillers() {
-  const apron = useMemo(() => {
-    const outline = [
-      [-7.2, 3.73],
-      [5.98, 3.73],
-      [3, 4.135],
-      [0, 4.486],
-      [-3, 4.785],
-      [-7.2, 5.014],
-    ];
-    const shape = new THREE.Shape();
-    shape.moveTo(outline[0][0], -outline[0][1]);
-    outline.slice(1).forEach(([x, z]) => shape.lineTo(x, -z));
-    shape.closePath();
-    return shape;
+// Broken into short runs so the gates, compass and tower entrance all have
+// a clear approach from the waterfront. Slatted timber seats face the plaza.
+function WaterfrontSeating() {
+  const { fixtures, lights, shrubs } = useMemo(() => {
+    const fixtures: BoxInstance[] = [];
+    const lights: BoxInstance[] = [];
+    const shrubs: BoxInstance[] = [];
+    for (const [x, z, width, yaw] of [
+      [-5.11, 4.32, 2.16, 0.055],
+      [-1.68, 4.05, 1.82, 0.1],
+      [2.27, 3.69, 1.81, 0.115],
+      [4.67, 3.39, 1.68, 0.13],
+    ]) {
+      const place = (along: number, y: number, across: number): Vec3 => [
+        x + along * Math.cos(yaw) + across * Math.sin(yaw), y,
+        z - along * Math.sin(yaw) + across * Math.cos(yaw),
+      ];
+      const rotation: Vec3 = [0, yaw, 0];
+      fixtures.push(
+        { position: place(0, 0.16, 0), scale: [width, 0.19, 0.48], rotation, color: "#697e8a" },
+        { position: place(0, 0.265, 0), scale: [width + 0.05, 0.05, 0.53], rotation, color: "#b5c2c6" },
+        { position: place(0, 0.294, 0.07), scale: [width - 0.08, 0.012, 0.29], rotation, color: "#182e30" },
+      );
+      for (let i = 0; i < 3; i++) {
+        fixtures.push({ position: place(0, 0.31, -0.31 + i * 0.078), rotation,
+          scale: [width - 0.06, 0.047, 0.065], color: i === 1 ? "#99643f" : "#c58b52" });
+      }
+      for (const across of [-0.245, 0.245]) {
+        lights.push({ position: place(0, 0.214, across), rotation, scale: [width - 0.12, 0.026, 0.02] });
+      }
+      const count = Math.ceil(width / 0.34);
+      for (let i = 0; i < count; i++) {
+        shrubs.push({ position: place(width * ((i + 0.5) / count - 0.5), 0.4, 0.075),
+          scale: [0.193, 0.16 + 0.035 * (i % 3), 0.166], color: i % 2 ? "#27715b" : "#2c5745" });
+      }
+    }
+    return { fixtures, lights, shrubs };
   }, []);
-
   return (
-    <mesh
-      position={[0, 0.073, 0]}
-      raycast={() => undefined}
-      receiveShadow
-      rotation-x={-Math.PI / 2}
-    >
-      <shapeGeometry args={[apron, 1]} />
-      <meshStandardMaterial
-        color="#6a777d"
-        metalness={0.16}
-        roughness={0.82}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
+    <group>
+      <StaticBoxes items={fixtures} color="#ffffff" interactive={false} />
+      <StaticBoxes items={lights} color="#ffd48d" emissive="#ffad59" emissiveIntensity={1.2} interactive={false} />
+      <StaticFoliage color="#ffffff" items={shrubs} />
+    </group>
   );
 }
 
-/** Shared non-interactive plaza that visually joins the two former blocks. */
 export function CNRogersPlaza() {
-  const paverTiles = useMemo<BoxInstance[]>(() => {
-    const tiles: BoxInstance[] = [];
-    const tones = ["#68757b", "#6c797f", "#707d83", "#6a777d"];
-    for (let row = 0; row < 9; row += 1) {
-      for (let column = 0; column < 12; column += 1) {
-        tiles.push({
-          position: [-6.6 + column * 1.2, 0.061, -2.43 + row * 0.72],
-          scale: [1.15, 0.026, 0.68],
-          color: tones[(row * 3 + column) % tones.length],
-        });
-      }
-    }
-    return tiles;
-  }, []);
-  const paverJoints = useMemo<BoxInstance[]>(() => {
-    const joints: BoxInstance[] = [];
-    for (let x = -6; x <= 6; x += 1.2) {
-      joints.push({
-        position: [x, 0.078, 0.45],
-        scale: [0.014, 0.008, 6.5],
-      });
-    }
-    for (let z = -2.1; z <= 3.3; z += 0.9) {
-      joints.push({
-        position: [0, 0.079, z],
-        scale: [14.18, 0.008, 0.014],
-      });
-    }
-    return joints;
-  }, []);
-
-  const lightInlays = useMemo<BoxInstance[]>(
-    () => [
-      { position: [-0.2, 0.086, -2.17], scale: [8.2, 0.01, 0.026] },
-      { position: [2.55, 0.087, 3.18], scale: [3.4, 0.01, 0.026] },
-      { position: [0.86, 0.087, 0.55], scale: [0.026, 0.01, 1.76] },
-    ],
-    [],
-  );
-
+  const floor = useMemo(() => buildPaving(), []);
+  const paving = useTexture("/cn-rogers-plaza.svg", (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+  });
   return (
     <group>
-      <mesh position={[0, 0.024, 0.45]} raycast={() => undefined} receiveShadow>
-        <boxGeometry args={[14.4, 0.048, 6.6]} />
-        <meshStandardMaterial color="#56636a" metalness={0.12} roughness={0.88} />
+      <mesh geometry={floor} raycast={() => undefined} receiveShadow>
+        <meshStandardMaterial map={paving} emissiveMap={paving} emissive="#ffffff"
+          emissiveIntensity={0.09} roughness={0.76} />
       </mesh>
-      <StaticBoxes
-        items={paverTiles}
-        color="#707e84"
-        interactive={false}
-        metalness={0.16}
-        roughness={0.82}
-        vertexColors
-      />
-      <mesh position={[0.65, 0.077, 0.45]} raycast={() => undefined} receiveShadow>
-        <boxGeometry args={[1.18, 0.014, 6.25]} />
-        <meshStandardMaterial color="#829097" metalness={0.16} roughness={0.78} />
-      </mesh>
-      <mesh position={[0.04, 0.087, 0.45]} raycast={() => undefined} receiveShadow>
-        <boxGeometry args={[0.018, 0.014, 6.12]} />
-        <meshBasicMaterial color="#84dfff" opacity={0.62} transparent toneMapped={false} />
-      </mesh>
-      <StaticBoxes
-        items={paverJoints}
-        color="#354249"
-        interactive={false}
-        metalness={0.22}
-        roughness={0.7}
-      />
-      <StaticBoxes
-        items={lightInlays}
-        color={COLORS.blue}
-        emissive={COLORS.blueDark}
-        emissiveIntensity={1.15}
-        interactive={false}
-        metalness={0.12}
-        roughness={0.3}
-      />
-      <PlazaWaterfrontFillers />
+      <PlazaArcade />
       <PlazaTrees />
       <PlazaLamps />
       <StadiumEntryGates />
       <CNTowerBollards />
       <PlazaRailings />
       <PlazaKiosksAndStreetFurniture />
-      <WaterfrontPlantingBand />
+      <WaterfrontSeating />
     </group>
   );
 }
@@ -1168,6 +1180,16 @@ function BlueJaysTributeBanner() {
   );
 }
 
+// Each tread starts at the stadium wall and projects a little farther
+// towards the forecourt. Pale stone nosings mark the edge at night.
+const EAST_GATE_STEPS: BoxInstance[] = [0.84, 0.67, 0.5].flatMap((depth, i): BoxInstance[] => {
+  const y = 0.103 + i * 0.06;
+  return [
+    { position: [0, y, depth / 2 - 0.42], scale: [1.12, 0.06, depth], color: "#8195a2" },
+    { position: [0, y + 0.022, depth - 0.42], scale: [1.13, 0.021, 0.034], color: "#d1e0e5" },
+  ];
+});
+
 /**
  * Decorative open-roof Rogers Centre. It is centred on its own local origin,
  * spans roughly 7.1 x 5.4 units, and intentionally disables raycasting so the
@@ -1335,10 +1357,9 @@ export function RogersCentreDetailed({
       <StadiumScoreboard active={active} reducedMotion={reducedMotion} />
       <RetractableRoof />
       <BlueJaysTributeBanner />
-      <mesh position={[3.05, 0.16, 1.78]} raycast={() => undefined} rotation-y={0.76}>
-        <boxGeometry args={[1.16, 0.18, 0.72]} />
-        <meshStandardMaterial color="#737d7e" metalness={0.16} roughness={0.77} />
-      </mesh>
+      <group position={[3.05, 0, 1.78]} rotation-y={0.76}>
+        <StaticBoxes items={EAST_GATE_STEPS} color="#ffffff" interactive={false} receiveShadow />
+      </group>
     </group>
   );
 }

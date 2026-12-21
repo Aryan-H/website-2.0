@@ -1,7 +1,7 @@
 "use client";
 
 import { useTexture } from "@react-three/drei";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 type Vec3 = [number, number, number];
@@ -26,7 +26,6 @@ const COLORS = {
   blue: "#0b3d74",
   lawn: "#17382b",
   hedge: "#1e4937",
-  flower: "#b0443d",
 };
 
 function BoxInstances({
@@ -36,7 +35,6 @@ function BoxInstances({
   emissiveIntensity = 0,
   metalness = 0.04,
   roughness = 0.86,
-  vertexColors = false,
 }: {
   items: InstanceItem[];
   color: string;
@@ -44,7 +42,6 @@ function BoxInstances({
   emissiveIntensity?: number;
   metalness?: number;
   roughness?: number;
-  vertexColors?: boolean;
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
 
@@ -78,7 +75,6 @@ function BoxInstances({
         emissiveIntensity={emissiveIntensity}
         metalness={metalness}
         roughness={roughness}
-        vertexColors={vertexColors}
       />
     </instancedMesh>
   );
@@ -121,7 +117,7 @@ function CylinderInstances({
   );
 }
 
-function SphereInstances({ items, color }: { items: InstanceItem[]; color: string }) {
+function SphereInstances({ items, color, detail = 1 }: { items: InstanceItem[]; color: string; detail?: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
 
   useLayoutEffect(() => {
@@ -141,8 +137,8 @@ function SphereInstances({ items, color }: { items: InstanceItem[]; color: strin
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, items.length]} raycast={() => undefined}>
-      <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color={color} roughness={0.94} vertexColors />
+      <icosahedronGeometry args={[1, detail]} />
+      <meshStandardMaterial color={color} roughness={0.94} />
     </instancedMesh>
   );
 }
@@ -192,6 +188,8 @@ function GothicWindows() {
       [-0.155, 0.155].forEach((offset) =>
         jambItems.push({ position: [x + offset, y - 0.03, 1.505], scale: [0.035, 0.42, 0.04] }),
       );
+      jambItems.push({ position: [x, y, 1.497], scale: [0.019, 0.39, 0.022] });
+      jambItems.push({ position: [x, y + 0.085, 1.497], scale: [0.27, 0.018, 0.022] });
       sillItems.push({ position: [x, y - 0.235, 1.507], scale: [0.38, 0.055, 0.08] });
     });
 
@@ -202,12 +200,11 @@ function GothicWindows() {
     <group>
       <BoxInstances
         items={glass}
-        color={COLORS.glass}
+        color="#ffffff"
         emissive={COLORS.warm}
-        emissiveIntensity={0.22}
+        emissiveIntensity={0.105}
         metalness={0.3}
         roughness={0.28}
-        vertexColors
       />
       <ArchInstances items={arches} />
       <BoxInstances items={jambs} color={COLORS.trim} roughness={0.76} />
@@ -319,6 +316,14 @@ function EntrancePorch() {
         <extrudeGeometry args={[pediment, { bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.04, depth: 0.1 }]} />
         <meshStandardMaterial color={COLORS.trim} roughness={0.8} />
       </mesh>
+      <mesh position={[0, 1.51, 2.09]} raycast={() => undefined}>
+        <torusGeometry args={[0.15, 0.028, 5, 20]} />
+        <meshStandardMaterial color={COLORS.stoneDark} />
+      </mesh>
+      <mesh position={[0, 1.51, 2.09]} raycast={() => undefined}>
+        <circleGeometry args={[0.13, 20]} />
+        <meshStandardMaterial color={COLORS.glass} emissive={COLORS.warm} emissiveIntensity={0.5} />
+      </mesh>
       <mesh position={[0, 0.56, 1.955]} raycast={() => undefined}>
         <boxGeometry args={[0.54, 0.76, 0.04]} />
         <meshStandardMaterial color={COLORS.wood} metalness={0.08} roughness={0.82} />
@@ -343,6 +348,12 @@ function EntrancePorch() {
   );
 }
 
+const leaf = new THREE.Shape([
+  [0, 12], [2, 8], [5, 9], [4, 2], [7, 5], [8, 3], [11, 4], [10, 0], [12, -1],
+  [5, -6], [6, -8], [0.7, -7], [0.7, -11], [-0.7, -11], [-0.7, -7], [-6, -8],
+  [-5, -6], [-12, -1], [-10, 0], [-11, 4], [-8, 3], [-7, 5], [-4, 2], [-5, 9], [-2, 8],
+].map(([x, y]) => new THREE.Vector2(x * 0.012, y * 0.012)));
+
 function CanadianFlag({ x }: { x: number }) {
   return (
     <group position={[x, 1.38, 1.49]}>
@@ -356,8 +367,8 @@ function CanadianFlag({ x }: { x: number }) {
           <meshBasicMaterial color="#d93636" toneMapped={false} />
         </mesh>
       ))}
-      <mesh position={[0, 0, 0.009]} rotation-z={Math.PI / 4} raycast={() => undefined}>
-        <planeGeometry args={[0.13, 0.13]} />
+      <mesh position={[0, 0, 0.009]} raycast={() => undefined}>
+        <shapeGeometry args={[leaf]} />
         <meshBasicMaterial color="#d93636" toneMapped={false} />
       </mesh>
     </group>
@@ -365,13 +376,11 @@ function CanadianFlag({ x }: { x: number }) {
 }
 
 function CrestMonument() {
-  const crest = useTexture("/utoronto-coat-of-arms.webp");
-
-  useEffect(() => {
+  const crest = useTexture("/utoronto-coat-of-arms.webp", (crest) => {
     crest.colorSpace = THREE.SRGBColorSpace;
     crest.anisotropy = 4;
     crest.needsUpdate = true;
-  }, [crest]);
+  });
 
   return (
     <group position={[2.2, 0, 1.95]} rotation-y={0.48}>
@@ -420,34 +429,87 @@ function FieldBench({ position, rotationY }: { position: Vec3; rotationY: number
   );
 }
 
+// Stone courses and lanterns are shared across the building and quadrangle.
+function campusDetails() {
+  const stone: InstanceItem[] = [];
+  const lights: InstanceItem[] = [];
+  const add = (position: Vec3, scale: Vec3, color = COLORS.trim) => stone.push({ position, scale, color });
+  const iron = "#334443";
+  const gold = "#c69957";
+
+  for (const side of [-1, 1]) {
+    // Side elevations of the two wings and the central belfry.
+    for (const [wall, middle, base, height, spacing] of [
+      [3.175, 0, 0.77, 0.52, 0.68], [3.175, 0, 1.68, 0.52, 0.68],
+      [0.825, 0.18, 3.44, 0.69, 0.42],
+    ]) {
+      for (const bay of [-1, 0, 1]) {
+        const z = middle + spacing * bay;
+        const x = (wall + 0.035) * side;
+        add([x, base, z], [0.055, height + 0.12, 0.33], COLORS.stoneLight);
+        add([x + side * 0.03, base, z], [0.018, height, 0.255], COLORS.glass);
+        if (bay !== side || wall < 1) {
+          lights.push({ position: [x + side * 0.043, base, z], scale: [0.012, height - 0.05, 0.208] });
+        }
+        add([x + side * 0.055, base, z], [0.02, height, 0.027], iron);
+        add([x + side * 0.055, base + 0.09, z], [0.02, 0.032, 0.26], iron);
+      }
+    }
+    for (const y of [0.33, 1.19, 2.18, 2.48]) {
+      add([side * 2.65, y, 0], [1.135, 0.061, 2.95], COLORS.stoneLight);
+    }
+    for (const z of [-1.32, 1.32]) {
+      add([side * 3.18, 1.24, z], [0.14, 2.47, 0.16], COLORS.stoneLight);
+    }
+    // Split oak door with brass handles and lanterns on the porch piers.
+    add([side * 0.14, 0.57, 1.983], [0.23, 0.65, 0.022], "#643e2c");
+    add([side * 0.055, 0.55, 2.005], [0.024, 0.14, 0.036], gold);
+    add([side * 0.39, 1.115, 1.995], [0.2, 0.09, 0.19]);
+    add([side * 0.39, 0.26, 1.995], [0.21, 0.1, 0.2]);
+    lights.push({ position: [side * 0.57, 0.88, 1.99], scale: [0.105, 0.195, 0.12] });
+    add([side * 0.57, 0.99, 1.99], [0.155, 0.045, 0.16], iron);
+
+    for (const [distance, z] of [[0.97, 2.99], [2.39, 4.3], [3.06, 6.61], [2.16, 7.93], [0.95, 8.66]]) {
+      const x = distance * side;
+      add([x, 0.17, z], [0.15, 0.22, 0.15], COLORS.stoneLight);
+      add([x, 0.51, z], [0.052, 0.51, 0.052], iron);
+      add([x, 0.77, z], [0.158, 0.048, 0.158], gold);
+      lights.push({ position: [x, 0.88, z], scale: [0.121, 0.18, 0.121] });
+      add([x, 0.99, z], [0.193, 0.047, 0.193], iron);
+      add([x, 1.04, z], [0.09, 0.06, 0.09], COLORS.copper);
+    }
+    for (const z of [2.7, 3.18]) add([side * 2.08, 0.126, z], [1.84, 0.115, 0.067]);
+    for (const x of [1.19, 2.97]) add([side * x, 0.126, 2.94], [0.06, 0.115, 0.47]);
+    add([side * 2.08, 0.14, 2.94], [1.73, 0.125, 0.42], COLORS.hedge);
+  }
+  for (const y of [2.92, 4.08, 4.24]) {
+    add([0, y, 0.18], [1.78, 0.068, 1.73], COLORS.stoneLight);
+  }
+  for (const x of [-0.42, 0, 0.42]) {
+    add([x, 3.46, 1.045], [0.027, 0.66, 0.025], iron);
+    add([x, 3.56, 1.045], [0.27, 0.026, 0.025], iron);
+  }
+  for (let i = 0; i < 4; i++) {
+    stone.push({ position: [0, 1.51, 2.101], scale: [0.019, 0.26, 0.015],
+      rotation: [0, 0, i * Math.PI / 4], color: iron });
+  }
+  return { stone, lights };
+}
+
+const details = campusDetails();
+
 function CampusField() {
+  const quad = useTexture("/uoft-quad.svg", (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+  });
   return (
     <group>
-      <mesh
-        position={[0, 0.052, 6.02]}
-        rotation-x={-Math.PI / 2}
-        scale={[3.25, 2.68, 1]}
-        receiveShadow
-        raycast={() => undefined}
-      >
-        <ringGeometry args={[0.79, 1, 64]} />
-        <meshStandardMaterial color="#777b7b" metalness={0.04} roughness={0.9} />
+      <mesh position={[0, 0.078, 5.15]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => undefined}>
+        <planeGeometry args={[6.6, 7.8]} />
+        <meshStandardMaterial map={quad} emissiveMap={quad} emissive="#ffffff" emissiveIntensity={0.13} roughness={0.93} />
       </mesh>
-      <mesh
-        position={[0, 0.049, 6.02]}
-        rotation-x={-Math.PI / 2}
-        scale={[2.57, 2.12, 1]}
-        receiveShadow
-        raycast={() => undefined}
-      >
-        <circleGeometry args={[1, 64]} />
-        <meshStandardMaterial color="#254936" roughness={0.98} />
-      </mesh>
-      <mesh position={[0, 0.07, 3.52]} receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[1.42, 0.055, 0.7]} />
-        <meshStandardMaterial color="#777b7b" roughness={0.9} />
-      </mesh>
-
       <FieldBench position={[-3.02, 0, 4.9]} rotationY={Math.PI / 2} />
       <FieldBench position={[-3.02, 0, 7.15]} rotationY={Math.PI / 2} />
       <FieldBench position={[3.02, 0, 5.05]} rotationY={-Math.PI / 2} />
@@ -459,25 +521,26 @@ function CampusField() {
 function Landscaping() {
   const hedges = useMemo<InstanceItem[]>(
     () =>
-      [-2.65, -1.95, 1.95].map((x) => ({
+      [-2.65, -1.95].map((x) => ({
         position: [x, 0.26, 1.75],
         scale: [0.62, 0.38, 0.38],
       })),
     [],
   );
   const flowers = useMemo<InstanceItem[]>(
-    () =>
-      Array.from({ length: 18 }, (_, index) => ({
-        position: [-3.05 + index * 0.34, 0.13, 2.01 + (index % 2) * 0.12] as Vec3,
-        scale: [0.055, 0.055, 0.055] as Vec3,
-        color: index % 3 === 0 ? "#d6ad45" : index % 3 === 1 ? "#b44343" : "#d9d0bf",
+    () => [-1, 1].flatMap((side) =>
+      Array.from({ length: 18 }, (_, i): InstanceItem => ({
+        position: [side * (1.32 + (i % 9) * 0.19), 0.225, i < 9 ? 2.84 : 3.04],
+        scale: [0.087, i % 2 ? 0.089 : 0.063, 0.083],
+        color: ["#fcbd55", "#d64643", "#f4e0bf"][i % 3],
       })),
+    ),
     [],
   );
   const trunks = useMemo<InstanceItem[]>(
     () => [
       { position: [-3.15, 0.72, 0.3], scale: [0.12, 1.42, 0.12] },
-      { position: [3.15, 0.78, -0.2], scale: [0.13, 1.55, 0.13] },
+      { position: [3.05, 0.78, -1.78], scale: [0.13, 1.55, 0.13] },
       { position: [-3.08, 0.64, 4.05], scale: [0.1, 1.25, 0.1] },
       { position: [-3.12, 0.67, 8.0], scale: [0.1, 1.3, 0.1] },
       { position: [3.1, 0.66, 8.02], scale: [0.1, 1.28, 0.1] },
@@ -506,9 +569,9 @@ function Landscaping() {
   return (
     <group>
       <SphereInstances items={hedges} color={COLORS.hedge} />
-      <SphereInstances items={flowers} color={COLORS.flower} />
+      <SphereInstances items={flowers} color="#ffffff" detail={0} />
       <CylinderInstances items={trunks} color="#3e3027" radialSegments={7} roughness={0.95} />
-      <SphereInstances items={foliage} color="#1d4736" />
+      <SphereInstances items={foliage} color="#ffffff" />
     </group>
   );
 }
@@ -540,33 +603,29 @@ export default function UofTCampusDetailed() {
       ),
     [],
   );
-  const battlements = useMemo<InstanceItem[]>(
-    () => [
-      ...[-0.68, -0.34, 0, 0.34, 0.68].map((x) => ({
-        position: [x, 4.62, 0.18] as Vec3,
-        scale: [0.2, 0.34, 1.58] as Vec3,
-      })),
-      ...[-0.57, 0.57].flatMap((z) =>
-        [-0.83, 0.83].map((x) => ({
-          position: [x, 4.62, z] as Vec3,
-          scale: [0.2, 0.34, 0.22] as Vec3,
-        })),
-      ),
-    ],
-    [],
-  );
+  const battlements = useMemo<InstanceItem[]>(() => {
+    const blocks: InstanceItem[] = [];
+    for (const side of [-1, 1]) {
+      for (const offset of [-0.4, 0, 0.4]) {
+        blocks.push(
+          { position: [offset, 4.63, 0.18 + side * 0.79], scale: [0.21, 0.27, 0.19] },
+          { position: [side * 0.79, 4.63, 0.18 + offset], scale: [0.19, 0.27, 0.21] },
+        );
+      }
+      for (const z of [-0.61, 0.97]) {
+        blocks.push(
+          { position: [side * 0.79, 4.68, z], scale: [0.25, 0.38, 0.25] },
+          { position: [side * 0.79, 4.87, z], scale: [0.29, 0.07, 0.29] },
+        );
+      }
+    }
+    return blocks;
+  }, []);
 
   return (
     <group>
-      <mesh position={[0, 0.035, 2.4]} receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[6.55, 0.07, 2.45]} />
-        <meshStandardMaterial color={COLORS.lawn} roughness={0.98} />
-      </mesh>
-      <mesh position={[0, 0.075, 2.34]} receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[1.45, 0.075, 2.25]} />
-        <meshStandardMaterial color="#77766f" roughness={0.92} />
-      </mesh>
-
+      <BoxInstances items={details.stone} color="#ffffff" />
+      <BoxInstances items={details.lights} color="#ffdfa4" emissive="#ffba61" emissiveIntensity={0.88} />
       <mesh position={[0, 1.02, 0]} castShadow receiveShadow>
         <boxGeometry args={[6.2, 2.04, 2.72]} />
         <meshStandardMaterial color={COLORS.stone} roughness={0.92} />
@@ -596,18 +655,16 @@ export default function UofTCampusDetailed() {
       <BoxInstances items={towerQuoins} color={COLORS.stoneLight} roughness={0.84} />
       <BoxInstances items={battlements} color="#62635d" roughness={0.88} />
 
-      <mesh position={[0, 4.42, 0.18]} receiveShadow raycast={() => undefined}>
+      <mesh position={[0, 4.428, 0.18]} receiveShadow raycast={() => undefined}>
         <boxGeometry args={[1.82, 0.16, 1.82]} />
         <meshStandardMaterial color={COLORS.trim} roughness={0.82} />
       </mesh>
-      <mesh position={[0.58, 5.02, 0.18]} raycast={() => undefined}>
-        <coneGeometry args={[0.18, 0.86, 4]} />
-        <meshStandardMaterial color={COLORS.copper} metalness={0.34} roughness={0.55} />
-      </mesh>
-      <mesh position={[0, 3.01, 1.004]} raycast={() => undefined}>
-        <torusGeometry args={[0.52, 0.075, 5, 26, Math.PI]} />
-        <meshStandardMaterial color={COLORS.trim} roughness={0.76} />
-      </mesh>
+      {[-0.79, 0.79].flatMap((x) => [-0.61, 0.97].map((z) => (
+        <mesh key={x + ":" + z} position={[x, 5.107, z]} rotation-y={Math.PI / 4} raycast={() => undefined}>
+          <coneGeometry args={[0.198, 0.41, 4]} />
+          <meshStandardMaterial color={COLORS.copper} metalness={0.34} roughness={0.55} />
+        </mesh>
+      )))}
 
       <Landscaping />
       <CampusField />

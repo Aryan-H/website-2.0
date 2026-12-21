@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="800" viewBox="-720 -285 1440 800">
+  <!-- 100 SVG units per local scene unit. -->
+  <defs>
+    <pattern id="stone" width="92" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
+      <rect width="92" height="46" fill="#364854"/>
+      <path fill="#667680" d="M0 0h45v22H0zm23 23h45v22H23z"/>
+      <path fill="#5d707e" d="M46 0h45v22H46zM0 23h22v22H0zm69 0h23v22H69z"/>
+    </pattern>
+    <pattern id="joints" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 32V0h32" fill="none" stroke="#1c4358" stroke-width="2" opacity=".5"/>
+    </pattern>
+    <radialGradient id="lamp">
+      <stop stop-color="#ffd79c" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#ffbd74" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spill">
+      <stop stop-color="#87dfff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#3ea4e4" stop-opacity="0"/>
+    </radialGradient>
+    <path id="walk" d="M-753 99C-642 361-371 391-166 321S73 278 223 295 502 265 589 163L748 45"/>
+    <path id="link" d="M-104 94C66 186 100 52 263 11"/>
+    <path id="kerb" d="M-725 486Q-394 482-125 449T725 342"/>
+    <g id="tick">
+      <path d="M0-70v12" stroke="#e4bf86" stroke-width="3"/>
+      <path d="M0-68v6" stroke="#c3d7dd" stroke-width="2" transform="rotate(15)"/>
+      <path d="M0-68v6" stroke="#c3d7dd" stroke-width="2" transform="rotate(30)"/>
+    </g>
+  </defs>
+  <rect x="-720" y="-285" width="1440" height="800" fill="url(#stone)"/>
+  <g fill="none">
+    <ellipse cx="-370" cy="11.5" rx="368" ry="284" stroke="#354c59" stroke-width="38"/>
+    <circle cx="400" cy="-28.5" r="254" stroke="#354c59" stroke-width="34"/>
+    <g stroke="#8cb9c9" stroke-width="4" stroke-dasharray="28 6">
+      <ellipse cx="-370" cy="11.5" rx="375" ry="291"/>
+      <circle cx="400" cy="-28.5" r="261"/>
+    </g>
+    <g stroke="#384e5c" stroke-width="115">
+      <use xlink:href="#walk"/><use xlink:href="#link"/>
+    </g>
+    <g stroke="#b3d2d7" stroke-width="98">
+      <use xlink:href="#walk"/><use xlink:href="#link"/>
+    </g>
+    <g stroke="#869ba5" stroke-width="92">
+      <use xlink:href="#walk"/><use xlink:href="#link"/>
+    </g>
+    <g stroke="url(#joints)" stroke-width="92">
+      <use xlink:href="#walk"/><use xlink:href="#link"/>
+    </g>
+    <use xlink:href="#kerb" stroke="#314752" stroke-width="24"/>
+    <use xlink:href="#kerb" stroke="#92ccda" stroke-width="4" stroke-dasharray="32 9"/>
+  </g>
+  <!-- Warm pools by the lamps and cool reflected light under the arcade. -->
+  <g fill="url(#lamp)">
+    <circle cx="-530" cy="-256" r="99"/><circle cx="-250" cy="-256" r="108"/>
+    <circle cx="210" cy="-256" r="115"/><circle cx="537" cy="-256" r="100"/>
+    <circle cx="-637" cy="365" r="106"/><circle cx="-330" cy="404" r="106"/>
+    <circle cx="360" cy="350" r="106"/><circle cx="673" cy="17" r="112"/>
+  </g>
+  <g fill="url(#spill)">
+    <ellipse cx="95" cy="82" rx="210" ry="76" transform="rotate(-20 95 82)"/>
+    <ellipse cx="565" cy="148" rx="92" ry="83"/>
+    <ellipse cx="-212" cy="246" rx="150" ry="72" transform="rotate(-28 -212 246)"/>
+  </g>
+  <!-- Bronze and limestone compass set into the forecourt. -->
+  <g transform="translate(45 281) rotate(-36)">
+    <circle r="76" fill="#253d50" stroke="#afc0c3" stroke-width="5"/>
+    <circle r="55" fill="#385b71" stroke="#c8a877" stroke-width="3"/>
+    <use xlink:href="#tick"/><use xlink:href="#tick" transform="rotate(45)"/>
+    <use xlink:href="#tick" transform="rotate(90)"/><use xlink:href="#tick" transform="rotate(135)"/>
+    <use xlink:href="#tick" transform="rotate(180)"/><use xlink:href="#tick" transform="rotate(225)"/>
+    <use xlink:href="#tick" transform="rotate(270)"/><use xlink:href="#tick" transform="rotate(315)"/>
+    <path fill="#f3c589" d="M0-45l8 16 9-5-5 28 12-13 3 7 15-4-5 16 6 3-26 21 3 6-18-3 1 16h-6l1-16-18 3 3-6-26-21 6-3-5-16 15 4 3-7 12 13-5-28 9 5z"/>
+  </g>
+</svg>

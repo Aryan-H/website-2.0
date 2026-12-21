@@ -1,6 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250">
-  <rect width="1000" height="250" rx="20" fill="#0b3d74"/>
-  <rect x="18" y="18" width="964" height="214" rx="12" fill="none" stroke="#7da6c8" stroke-width="7"/>
-  <text x="500" y="102" fill="#dce9f3" font-family="Arial, Helvetica, sans-serif" font-size="55" font-weight="700" letter-spacing="6" text-anchor="middle">UNIVERSITY OF TORONTO</text>
-  <text x="500" y="185" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800" letter-spacing="8" text-anchor="middle">ATHLETIC CENTRE</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" font-family="Arial,Helvetica,sans-serif">
+  <!-- Address and entrance fascia -->
+  <text x="512" y="165" fill="#101f36" font-size="137" font-weight="700" text-anchor="middle">55 Harbord St.</text>
+  <rect y="240" width="1024" height="160" fill="#06284c"/>
+  <path d="M0 250h1024" stroke="#629dc3" stroke-width="9"/>
+  <text x="512" y="355" font-size="96" font-weight="bold" text-anchor="middle" fill="#f2f5f7" letter-spacing="4">ATHLETIC CENTRE</text>
+  <!-- Two street banners and window decals -->
+  <g transform="translate(0 412)">
+    <rect width="240" height="612" fill="#092f59"/>
+    <path d="M0 80L240 0v135L0 301z" fill="#2475a2"/>
+    <path d="M0 320l240-150v165L0 465z" fill="#93d5d8"/>
+    <path d="M0 467l240-147v145L0 525z" fill="#eaac57"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-width="17">
+      <path d="M36 189l51-54 62 9 30-54M113 149l-21 83-62 22M99 201l58 18 27 56"/>
+      <path d="M29 386q35 22 66 0t66 0 56-4M29 423q35 22 66 0t66 0 56-4M60 358l88-65 36 20"/>
+    </g>
+    <circle cx="126" cy="103" r="22" fill="white"/><circle cx="111" cy="350" r="18" fill="white"/>
+    <text x="120" y="582" font-size="58" fill="white" font-weight="bold" text-anchor="middle">U of T</text>
+  </g>
+  <g transform="translate(256 412)">
+    <rect width="240" height="612" fill="#052a50"/>
+    <path d="M0 170L240 0v235L0 418z" fill="#23739f"/>
+    <path d="M0 430l240-175v52L0 482z" fill="#b24849"/>
+    <text x="120" y="291" text-anchor="middle" font-weight="900" font-size="159" fill="white">AC</text>
+    <text x="120" y="560" font-size="56" fill="white" font-weight="bold" text-anchor="middle">U of T</text>
+  </g>
+  <g transform="translate(512 412)">
+    <rect width="512" height="112" fill="#0a355b"/>
+    <text x="256" y="75" font-size="56" fill="white" text-anchor="middle">Spadina Ave.</text>
+  </g>
 </svg>

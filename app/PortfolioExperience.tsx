@@ -809,6 +809,7 @@ export default function PortfolioExperience() {
             <SceneBoundary onFailure={() => setSceneFailed(true)}>
               <Suspense fallback={<div className="scene-loading"><span /><p>Illuminating Toronto</p></div>}>
                 <CityScene
+                  paused={quickView}
                   zoomRef={zoomRef}
                   resetView={resetView}
                   selected={selected}

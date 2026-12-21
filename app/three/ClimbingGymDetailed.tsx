@@ -414,19 +414,13 @@ function ClimbingInterior() {
           <Beam start={[x + 0.57, 2.26, 0.83]} end={[x + 1.12, 2.7, 0.83]} />
         </group>
       ))}
+      <pointLight color="#ffc987" decay={2} distance={3.1} intensity={0.94} position={[-0.35, 2.58, 1.02]} />
       {[-1.35, -0.35, 0.65].map((x) => (
         <group key={x}>
           <mesh position={[x, 2.71, 1.02]}>
             <boxGeometry args={[0.62, 0.026, 0.08]} />
             <meshBasicMaterial color={COLORS.warm} toneMapped={false} />
           </mesh>
-          <pointLight
-            color="#ffc987"
-            decay={2}
-            distance={2.5}
-            intensity={0.42}
-            position={[x, 2.58, 1.02]}
-          />
         </group>
       ))}
       <mesh position={[-0.2, 0.34, 0.98]} receiveShadow>
@@ -597,6 +591,7 @@ function Entrance() {
         <boxGeometry args={[1.72, 0.1, 0.38]} />
         <meshStandardMaterial color="#656a6c" roughness={0.9} />
       </mesh>
+      <pointLight color="#ffd29b" decay={2} distance={1.7} intensity={0.58} position={[2.02, 2.28, 1.93]} />
       {[-0.46, 0.46].map((x) => (
         <group key={x} position={[2.02 + x, 2.34, 1.82]}>
           <mesh>
@@ -607,7 +602,6 @@ function Entrance() {
             <sphereGeometry args={[0.035, 10, 8]} />
             <meshBasicMaterial color={COLORS.warm} toneMapped={false} />
           </mesh>
-          <pointLight color="#ffd29b" decay={2} distance={1.35} intensity={0.35} position={[0, -0.06, 0.11]} />
         </group>
       ))}
     </group>

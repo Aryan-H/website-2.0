@@ -1,280 +1,121 @@
 "use client";
 
-import { useTexture } from "@react-three/drei";
-import { useLayoutEffect, useMemo, useRef } from "react";
-import * as THREE from "three";
+import { Block, BlockModel, type Point } from "./BlockGeometry";
 
-type Vec3 = [number, number, number];
+const red = "#ad1821";
+const charcoal = "#282d31";
+const trim = "#657078";
+const gold = "#ffbc22";
+const arches: [number, number, number, number] = [0, 256, 512, 512];
+const side = Math.PI / 2;
 
-type BoxItem = {
-  position: Vec3;
-  scale: Vec3;
-  rotation?: Vec3;
-  color?: string;
-};
+function restaurant({ masonry: m, lit, signs }: Block) {
+  m.box([0, 0.8, -0.2], [4.5, 1.44, 3], "#794238");
+  m.box([0, 1.48, -0.2], [4.67, 0.48, 3.17], charcoal);
+  m.box([0, 1.735, -0.2], [4.74, 0.055, 3.24], trim);
+  m.box([0, 1.77, -0.2], [4.57, 0.03, 3.07], "#353d41");
 
-function Boxes({
-  items,
-  color,
-  emissive,
-  emissiveIntensity = 0,
-  metalness = 0.12,
-  roughness = 0.72,
-  vertexColors = false,
-}: {
-  items: BoxItem[];
-  color: string;
-  emissive?: string;
-  emissiveIntensity?: number;
-  metalness?: number;
-  roughness?: number;
-  vertexColors?: boolean;
-}) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
+  // Wrap the glazing and timber slats around the dining room corner.
+  for (const right of [false, true]) {
+    const at = (u: number, y: number, d: number): Point =>
+      right ? [2.25 + d, y, -0.2 - u] : [u, y, 1.3 + d];
+    const box = (u: number, y: number, d: number, w: number, h: number, depth: number, color: string) =>
+      m.box(at(u, y, d), right ? [depth, h, w] : [w, h, depth], color);
+    const bays = right ? 4 : 6;
+    const start = right ? -1.33 : -1.26;
+    const width = bays * 0.55;
+    const center = start + width / 2;
+    box(center, 0.68, 0.045, width + 0.1, 1.14, 0.1, charcoal);
+    for (let i = 0; i < bays; i++) {
+      const u = start + (i + 0.5) * 0.55;
+      const door = !right && (i === 2 || i === 3);
+      const pane: Point = right ? [0.013, 0.94, 0.51] : [0.51, 0.94, 0.013];
+      lit.box(at(u, 0.7, 0.1), pane, door ? "#25455a" : i % 3 ? "#b8804b" : "#456271");
+      box(u, 0.98, 0.116, 0.53, 0.031, 0.033, charcoal);
+      if (door) {
+        box(u + (i === 2 ? 0.205 : -0.205), 0.58, 0.155, 0.026, 0.263, 0.054, "#d1d7d4");
+        box(u, 0.219, 0.12, 0.51, 0.084, 0.026, trim);
+      } else {
+        box(u, 0.422, 0.121, 0.54, 0.044, 0.053, charcoal);
+        box(u, 0.282, 0.127, 0.436, 0.231, 0.044, "#852728");
+        if (i === 1 || i === bays - 1) {
+          signs.upright([i === 1 ? 512 : 768, 512, 256, 384], at(u, 0.713, 0.13), 0.309, 0.46, right ? side : 0);
+        }
+      }
+    }
+    for (let i = 0; i <= bays; i++) box(start + i * 0.55, 0.686, 0.12, 0.034, 1.132, 0.056, charcoal);
+    for (let i = 0; i < 6; i++) {
+      box((right ? 0.944 : -1.566) + i * 0.052, 0.69, 0.084, 0.04, 1.12, 0.109, i % 2 ? "#bf8152" : "#aa673e");
+    }
+    box(center, 1.226, 0.229, width + 0.25, 0.089, 0.487, charcoal);
+    lit.box(at(center, 1.198, 0.475), right ? [0.016, 0.024, width] : [width, 0.024, 0.016], "#ffcd85");
+  }
+  signs.upright([0, 0, 1024, 256], [0.344, 1.496, 1.395], 1.714, 0.423);
+  signs.upright([512, 256, 512, 128], [2.342, 1.489, -0.04], 1.498, 0.381, side);
 
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const helper = new THREE.Object3D();
-    items.forEach((item, index) => {
-      helper.position.set(...item.position);
-      helper.rotation.set(...(item.rotation ?? [0, 0, 0]));
-      helper.scale.set(...item.scale);
-      helper.updateMatrix();
-      mesh.current?.setMatrixAt(index, helper.matrix);
-      if (item.color) mesh.current?.setColorAt(index, new THREE.Color(item.color));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [items]);
-
-  return (
-    <instancedMesh
-      ref={mesh}
-      args={[undefined, undefined, items.length]}
-      raycast={() => undefined}
-    >
-      <boxGeometry />
-      <meshStandardMaterial
-        color={color}
-        emissive={emissive}
-        emissiveIntensity={emissiveIntensity}
-        metalness={metalness}
-        roughness={roughness}
-        vertexColors={vertexColors}
-      />
-    </instancedMesh>
-  );
+  // Tall red corner blade and the shallow golden sweep above the parapet.
+  m.box([-1.928, 1.169, 0.53], [0.756, 2.17, 1.98], red);
+  m.box([-1.928, 2.258, 0.53], [0.794, 0.057, 2.03], "#862027");
+  signs.upright(arches, [-1.928, 1.786, 1.527], 0.747, 0.826);
+  signs.upright(arches, [-2.315, 1.636, 0.53], 1.023, 1.06, -side);
+  for (let i = 0; i < 8; i++) m.box([-2.24 + i * 0.089, 0.634, 1.531], [0.036, 1.023, 0.038], "#83212a");
+  for (let i = 0; i < 20; i++) {
+    const u = (i + 0.5) / 20;
+    lit.box([-1.573 + 4.05 * u, 1.813 + 0.202 * Math.sin(Math.PI * u), 1.354],
+      [0.208, 0.105, 0.227], gold, [0, 0, 0.156 * Math.cos(Math.PI * u)]);
+  }
+  for (const x of [-1.22, 0.43, 2.05]) {
+    const height = 0.053 + 0.202 * Math.sin(Math.PI * (x + 1.573) / 4.05);
+    m.box([x, 1.76 + height / 2, 1.325], [0.046, height, 0.043], trim);
+  }
+  for (const x of [-0.92, 0.193]) {
+    m.box([x, 1.91, -0.998], [0.82, 0.255, 0.561], trim);
+    for (let i = 0; i < 7; i++) m.box([x - 0.298 + i * 0.099, 2.043, -0.998], [0.063, 0.02, 0.422], charcoal);
+  }
 }
 
-function McDonaldsSign() {
-  const texture = useTexture("/mcdonalds-sign.svg");
+function buildMcDonalds() {
+  const block = new Block();
+  const { masonry: m, signs, lit } = block;
+  m.box([0, 0.04, 0], [6.2, 0.08, 4.82], "#333b41");
+  m.box([0, 0.105, 1.848], [4.695, 0.075, 1.096], "#8c8981");
+  restaurant(block);
+  for (const x of [-1.09, 1.683]) {
+    m.box([x, 0.255, 2.157], [0.966, 0.238, 0.321], charcoal);
+    for (let i = -2; i <= 2; i++) m.bud([x + i * 0.18, 0.435, 2.157], [0.167, 0.167, 0.161], i % 2 ? "#346544" : "#558058");
+  }
+  for (const x of [-0.338, 1.067]) {
+    m.rod([x, 0.14, 2.217], [x, 0.493, 2.217], 0.037, charcoal);
+    lit.box([x, 0.478, 2.217], [0.074, 0.048, 0.074], "#ffce86");
+  }
 
-  useLayoutEffect(() => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
-    texture.needsUpdate = true;
-  }, [texture]);
+  // Double-sided roadside sign angled towards the intersection.
+  const yaw = 0.584;
+  m.box([2.565, 0.184, 1.962], [0.354, 0.224, 0.366], trim);
+  m.rod([2.565, 0.27, 1.962], [2.565, 1.284, 1.962], 0.072, charcoal);
+  m.box([2.565, 1.664, 1.962], [0.808, 0.806, 0.143], red, [0, yaw, 0]);
+  m.box([2.565, 1.129, 1.962], [0.826, 0.23, 0.143], charcoal, [0, yaw, 0]);
+  for (const angle of [yaw, yaw + Math.PI]) {
+    const x = 2.565 + Math.sin(angle) * 0.075;
+    const z = 1.962 + Math.cos(angle) * 0.075;
+    signs.upright(arches, [x, 1.664, z], 0.799, 0.801, angle);
+    signs.upright([512, 384, 512, 128], [x, 1.129, z], 0.814, 0.21, angle);
+  }
 
-  return (
-    <group>
-      <mesh position={[-0.15, 1.59, 1.385]} raycast={() => undefined}>
-        <boxGeometry args={[2.75, 0.63, 0.1]} />
-        <meshStandardMaterial
-          color="#8f161d"
-          emissive="#5b080d"
-          emissiveIntensity={0.18}
-          roughness={0.45}
-        />
-      </mesh>
-      <mesh position={[-0.15, 1.59, 1.441]} raycast={() => undefined}>
-        <planeGeometry args={[2.62, 0.53]} />
-        <meshBasicMaterial map={texture} toneMapped={false} />
-      </mesh>
-
-      <mesh
-        position={[2.285, 1.5, -0.35]}
-        rotation-y={Math.PI / 2}
-        raycast={() => undefined}
-      >
-        <planeGeometry args={[2.05, 0.62]} />
-        <meshBasicMaterial map={texture} toneMapped={false} />
-      </mesh>
-    </group>
-  );
+  // Drive-through menu, order speaker and rear collection hatch.
+  for (const x of [-3.011, 3.011]) m.box([x, 0.086, -0.25], [0.039, 0.01, 3.498], "#deb248");
+  m.box([-2.483, 0.636, -0.807], [0.172, 1.1, 0.946], charcoal);
+  signs.upright([0, 768, 512, 256], [-2.577, 0.9, -0.807], 0.885, 0.439, -side);
+  for (let i = 0; i < 4; i++) m.box([-2.576, 0.438 + i * 0.046, -0.807], [0.026, 0.019, 0.2], trim);
+  m.box([0.918, 0.786, -1.723], [1.341, 0.808, 0.104], charcoal);
+  for (const x of [0.615, 1.219]) lit.box([x, 0.797, -1.782], [0.565, 0.662, 0.016], "#99653e");
+  m.box([0.918, 0.404, -1.812], [1.394, 0.079, 0.266], trim);
+  signs.upright([512, 896, 512, 128], [0.918, 1.488, -1.795], 1.402, 0.348, Math.PI);
+  return block.build();
 }
 
-function PoleSign() {
-  const texture = useTexture("/mcdonalds-sign.svg");
-
-  return (
-    <group position={[2.45, 0, 1.85]}>
-      <mesh position={[0, 0.78, 0]} raycast={() => undefined}>
-        <cylinderGeometry args={[0.045, 0.06, 1.45, 10]} />
-        <meshStandardMaterial color="#687379" metalness={0.76} roughness={0.34} />
-      </mesh>
-      <mesh position={[0, 1.48, 0]} raycast={() => undefined}>
-        <boxGeometry args={[0.96, 0.62, 0.12]} />
-        <meshStandardMaterial color="#a71820" emissive="#4d070a" emissiveIntensity={0.2} />
-      </mesh>
-      <mesh position={[0, 1.48, 0.066]} raycast={() => undefined}>
-        <planeGeometry args={[0.88, 0.53]} />
-        <meshBasicMaterial map={texture} toneMapped={false} />
-      </mesh>
-    </group>
-  );
-}
+const model = buildMcDonalds();
 
 export default function McDonaldsDetailed() {
-  const frontGlass = useMemo<BoxItem[]>(
-    () =>
-      [-1.7, -1.2, -0.7, 0.7, 1.2, 1.7].map((x, index) => ({
-        position: [x, 0.74, 1.34] as Vec3,
-        scale: [0.4, 0.82, 0.045] as Vec3,
-        color: index % 3 === 0 ? "#c58b52" : "#3d7184",
-      })),
-    [],
-  );
-  const sideGlass = useMemo<BoxItem[]>(
-    () =>
-      [-1.05, -0.48, 0.09, 0.66].map((z, index) => ({
-        position: [2.22, 0.74, z] as Vec3,
-        scale: [0.045, 0.82, 0.45] as Vec3,
-        color: index === 2 ? "#c58b52" : "#37697b",
-      })),
-    [],
-  );
-  const mullions = useMemo<BoxItem[]>(
-    () => [
-      ...[-1.94, -1.45, -0.95, -0.45, 0.45, 0.95, 1.45, 1.94].map((x) => ({
-        position: [x, 0.74, 1.39] as Vec3,
-        scale: [0.045, 0.94, 0.055] as Vec3,
-      })),
-      ...[-1.31, -0.76, -0.2, 0.37, 0.92].map((z) => ({
-        position: [2.27, 0.74, z] as Vec3,
-        scale: [0.055, 0.94, 0.045] as Vec3,
-      })),
-    ],
-    [],
-  );
-  const brickCourses = useMemo<BoxItem[]>(
-    () =>
-      [0.48, 0.76, 1.04, 1.32].flatMap((y) => [
-        { position: [-2.22, y, -0.2] as Vec3, scale: [0.025, 0.018, 2.92] as Vec3 },
-        { position: [0, y, -1.68] as Vec3, scale: [4.42, 0.018, 0.025] as Vec3 },
-      ]),
-    [],
-  );
-  const driveLane = useMemo<BoxItem[]>(
-    () => [
-      { position: [-2.63, 0.085, -0.2], scale: [0.09, 0.025, 3.75] },
-      { position: [-1.55, 0.086, -2.03], scale: [2.2, 0.025, 0.09] },
-      { position: [2.62, 0.086, -0.2], scale: [0.09, 0.025, 3.75] },
-    ],
-    [],
-  );
-  const canopyLights = useMemo<BoxItem[]>(
-    () =>
-      [-1.65, -1.05, -0.45, 0.15, 0.75, 1.35, 1.95].map((x) => ({
-        position: [x, 0.42, 1.84] as Vec3,
-        scale: [0.1, 0.025, 0.06] as Vec3,
-      })),
-    [],
-  );
-
-  return (
-    <group>
-      <mesh position={[0, 0.04, 0]} receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[6.2, 0.08, 4.82]} />
-        <meshStandardMaterial color="#343a3d" metalness={0.18} roughness={0.75} />
-      </mesh>
-
-      <mesh position={[0, 0.78, -0.2]} castShadow receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[4.5, 1.48, 3]} />
-        <meshStandardMaterial color="#562d25" roughness={0.88} />
-      </mesh>
-      <mesh position={[-1.92, 1.14, 0.45]} castShadow receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[0.7, 2.18, 2.05]} />
-        <meshStandardMaterial color="#a71921" roughness={0.62} />
-      </mesh>
-      <mesh position={[0, 1.54, -0.2]} castShadow receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[4.72, 0.16, 3.18]} />
-        <meshStandardMaterial color="#2a3032" metalness={0.42} roughness={0.52} />
-      </mesh>
-
-      <Boxes
-        items={frontGlass}
-        color="#ffffff"
-        emissive="#bb7740"
-        emissiveIntensity={0.2}
-        metalness={0.5}
-        roughness={0.24}
-        vertexColors
-      />
-      <Boxes
-        items={sideGlass}
-        color="#ffffff"
-        emissive="#a36c43"
-        emissiveIntensity={0.17}
-        metalness={0.5}
-        roughness={0.24}
-        vertexColors
-      />
-      <Boxes items={mullions} color="#20292d" metalness={0.7} roughness={0.34} />
-      <Boxes items={brickCourses} color="#7e4538" roughness={0.9} />
-
-      <mesh position={[0, 0.4, 1.68]} raycast={() => undefined}>
-        <boxGeometry args={[4.6, 0.12, 0.7]} />
-        <meshStandardMaterial color="#414b4f" metalness={0.66} roughness={0.36} />
-      </mesh>
-      <Boxes
-        items={canopyLights}
-        color="#ffd174"
-        emissive="#ffc451"
-        emissiveIntensity={0.72}
-        roughness={0.26}
-      />
-
-      <McDonaldsSign />
-      <PoleSign />
-
-      <Boxes
-        items={driveLane}
-        color="#e6c243"
-        emissive="#9e781b"
-        emissiveIntensity={0.08}
-        roughness={0.68}
-      />
-      <Boxes
-        items={[
-          { position: [-2.33, 0.52, -1.55], scale: [0.1, 0.82, 0.1] },
-          { position: [-2.23, 0.92, -1.55], scale: [0.62, 0.55, 0.09] },
-          { position: [-2.22, 0.92, -1.495], scale: [0.48, 0.35, 0.03], color: "#203f53" },
-        ]}
-        color="#313b40"
-        metalness={0.42}
-        roughness={0.5}
-        vertexColors
-      />
-
-      <Boxes
-        items={[
-          { position: [-0.72, 0.17, 2.05], scale: [0.52, 0.26, 0.42] },
-          { position: [0.85, 0.17, 2.05], scale: [0.52, 0.26, 0.42] },
-        ]}
-        color="#343f42"
-        metalness={0.22}
-        roughness={0.7}
-      />
-      <Boxes
-        items={[
-          { position: [-0.72, 0.44, 2.05], scale: [0.42, 0.34, 0.34], color: "#224b36" },
-          { position: [0.85, 0.44, 2.05], scale: [0.42, 0.34, 0.34], color: "#1e4632" },
-        ]}
-        color="#ffffff"
-        roughness={0.9}
-        vertexColors
-      />
-    </group>
-  );
+  return <BlockModel model={model} texturePath="/mcdonalds-sign.svg" />;
 }

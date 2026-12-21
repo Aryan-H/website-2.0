@@ -250,7 +250,6 @@ function Bollard({ position, lit = false }: { position: Point3; lit?: boolean })
       <mesh material={lit ? materials.amberGlass : materials.blackSteel} position={[0, 0.575, 0]}>
         <cylinderGeometry args={[0.067, 0.055, 0.075, 12]} />
       </mesh>
-      {lit ? <pointLight color="#ffb86a" intensity={0.42} distance={2.2} decay={2.2} position={[0, 0.62, 0]} /> : null}
     </group>
   );
 }

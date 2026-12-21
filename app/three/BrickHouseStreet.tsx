@@ -136,6 +136,8 @@ export default function BrickHouseStreet() {
     const steps: BoxItem[] = [];
     const railings: BoxItem[] = [];
     const shrubs: BoxItem[] = [];
+    const houseTrim: BoxItem[] = [];
+    const porchLights: BoxItem[] = [];
 
     BLOCK_ZS.forEach((blockZ, blockIndex) => {
       lots.push({ position: [0, 0.04, blockZ], scale: [5.68, 0.08, 4.82] });
@@ -206,6 +208,14 @@ export default function BrickHouseStreet() {
                   ? "#e7c58f"
                   : "#557f94",
             });
+            if (blockIndex === 0) {
+              const z = houseZ + offset;
+              houseTrim.push(
+                { position: [0.745, y, z], scale: [0.019, 0.27, 0.019], color: "#eeeae0" },
+                { position: [0.745, y + 0.04, z], scale: [0.019, 0.019, 0.24], color: "#eeeae0" },
+                { position: [0.748, y - 0.15, z], scale: [0.103, 0.036, 0.314], color: "#eeeae0" },
+              );
+            }
             lintels.push({
               position: [frontX + 0.04, y + 0.18, houseZ + offset],
               scale: [0.055, 0.055, 0.32],
@@ -229,6 +239,55 @@ export default function BrickHouseStreet() {
           position: [frontX + 0.045, 0.9, houseZ + doorOffset],
           scale: [0.055, 0.06, 0.38],
         });
+
+        if (blockIndex === 0) {
+          const doorZ = houseZ + doorOffset;
+          const ivory = "#eeeae0";
+          const slate = "#425967";
+          const trim = (position: Vec3, scale: Vec3, color = ivory) =>
+            houseTrim.push({ position, scale, color });
+
+          // The porch posts sit on the same line as the existing front rails.
+          trim([0.91, 0.961, doorZ], [0.46, 0.055, 0.49], slate);
+          trim([1.13, 0.919, doorZ], [0.048, 0.041, 0.49]);
+          trim([0.76, 0.69, doorZ], [0.024, 0.19, 0.19], "#7997a0");
+          trim([0.77, 0.46, doorZ + 0.105], [0.038, 0.043, 0.037], "#e4b368");
+          trim([1.2, 0.106, doorZ], [0.27, 0.085, 0.48], "#a59e93");
+          porchLights.push({ position: [0.945, 0.889, doorZ], scale: [0.11, 0.068, 0.115] });
+          for (const side of [-1, 1]) {
+            trim([1.075, 0.55, doorZ + side * 0.202], [0.041, 0.75, 0.041]);
+            trim([0.9, 0.506, doorZ + side * 0.27], [0.36, 0.035, 0.04], slate);
+            trim([0.718, 0.57, doorZ + side * 0.17], [0.046, 0.73, 0.036]);
+
+            houseTrim.push({
+              position: [0.808, height + 0.478, houseZ + side * 0.25],
+              rotation: [side * 0.52, 0, 0],
+              scale: [0.038, 0.05, 0.66],
+              color: ivory,
+            });
+          }
+          trim([bodyX - 0.48, height + 0.938, houseZ - 0.3], [0.28, 0.055, 0.24], slate);
+          trim([0.71, height + 0.123, houseZ], [0.052, 0.18, 0.22], slate);
+          for (const dy of [-0.05, 0, 0.05]) {
+            trim([0.744, height + 0.123 + dy, houseZ], [0.025, 0.017, 0.192]);
+          }
+
+          // Keep the shared walls plain and carry the windows around both ends.
+          if (houseIndex === 0 || houseIndex === HOUSE_Z_OFFSETS.length - 1) {
+            const end = houseIndex === 0 ? -1 : 1;
+            const z = houseZ + end * 0.54;
+            for (const x of [-0.82, 0.225]) {
+              for (const y of [0.72, 1.18]) {
+                windows.push({ position: [x, y, z], scale: [0.31, 0.3, 0.037],
+                  color: x < 0 && y > 1 ? "#f3c081" : "#557f94" });
+                trim([x, y, z + end * 0.024], [0.022, 0.3, 0.024]);
+                trim([x, y + 0.04, z + end * 0.024], [0.31, 0.02, 0.024]);
+                trim([x, y - 0.163, z], [0.39, 0.045, 0.124]);
+                trim([x, y + 0.17, z], [0.37, 0.046, 0.086], slate);
+              }
+            }
+          }
+        }
 
         [0.52, 0.82, 1.12].forEach((y) => {
           brickCourses.push({
@@ -349,6 +408,8 @@ export default function BrickHouseStreet() {
       chimneys,
       doors,
       foundations,
+      houseTrim,
+      porchLights,
       lintels,
       lots,
       railings,
@@ -405,6 +466,8 @@ export default function BrickHouseStreet() {
       <Boxes items={details.steps} color="#827b72" roughness={0.88} />
       <Boxes items={details.railings} color="#3d4b50" metalness={0.74} roughness={0.38} />
       <Shrubs items={details.shrubs} />
+      <Boxes items={details.houseTrim} color="#ffffff" roughness={0.76} fog={false} />
+      <Boxes items={details.porchLights} color="#ffe8b1" emissive="#ffb55f" emissiveIntensity={0.94} />
       <BangladeshFlag />
     </group>
   );

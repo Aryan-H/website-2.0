@@ -19,7 +19,8 @@ function Boxes({
   emissiveIntensity = 0,
   metalness = 0.2,
   roughness = 0.55,
-  vertexColors = false,
+  translucent = false,
+  castShadow = false,
 }: {
   items: BoxItem[];
   color: string;
@@ -27,7 +28,8 @@ function Boxes({
   emissiveIntensity?: number;
   metalness?: number;
   roughness?: number;
-  vertexColors?: boolean;
+  translucent?: boolean;
+  castShadow?: boolean;
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
 
@@ -48,7 +50,7 @@ function Boxes({
   }, [items]);
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, items.length]} raycast={() => undefined}>
+    <instancedMesh castShadow={castShadow} ref={mesh} args={[undefined, undefined, items.length]} raycast={() => undefined}>
       <boxGeometry />
       <meshStandardMaterial
         color={color}
@@ -56,7 +58,9 @@ function Boxes({
         emissiveIntensity={emissiveIntensity}
         metalness={metalness}
         roughness={roughness}
-        vertexColors={vertexColors}
+        transparent={translucent}
+        opacity={translucent ? 0.38 : 1}
+        depthWrite={!translucent}
       />
     </instancedMesh>
   );
@@ -82,218 +86,235 @@ function Foliage({ items }: { items: BoxItem[] }) {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, items.length]} raycast={() => undefined}>
-      <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color="#173c31" roughness={0.94} vertexColors />
+      <icosahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial color="#ffffff" roughness={0.94} />
     </instancedMesh>
   );
 }
 
-const GLASS = "#0e4566";
-const GLASS_LIGHT = "#4aadd4";
-const FRAME = "#c5e0e9";
-const FRAME_DARK = "#d8e8ed";
+const silver = "#bdd2da";
+const graphite = "#263e51";
+const timber = "#b17749";
 
-function CurtainWall() {
-  const { floorBands, frontPanels, frontMullions, sideMullions, sidePanels } = useMemo(() => {
-    const floorBands: BoxItem[] = [];
-    const frontPanels: BoxItem[] = [];
-    const sidePanels: BoxItem[] = [];
-    const frontMullions: BoxItem[] = [];
-    const sideMullions: BoxItem[] = [];
-    const floorYs = [1.48, 2.18, 2.88, 3.58, 4.28, 4.98, 5.68, 6.38];
-    const frontXs = [-1.35, -0.68, 0, 0.68, 1.35];
-    const sideZs = [-1.05, -0.35, 0.35, 1.05];
+// All the glazing and small illuminated details share a single unlit mesh.
+// Draw each elevation in local coordinates, with positive depth facing out.
+class Facade {
+  positions: number[] = [];
+  colors: number[] = [];
+  indices: number[] = [];
 
-    floorYs.forEach((y, floor) => {
-      floorBands.push({ position: [0, y - 0.35, 0], scale: [3.78, 0.085, 3.02] });
-      frontXs.forEach((x, column) => {
-        const highlighted = floor === 6 && column === 3;
-        const bright = highlighted || (floor * 3 + column * 5) % 7 < 2;
-        frontPanels.push({
-          position: [x, y, 1.476],
-          scale: [0.56, 0.48, 0.035],
-          color: highlighted ? "#f2fbff" : bright ? "#79c7e5" : floor % 2 ? "#347fa1" : "#286b8d",
-        });
-      });
-      [-1, 1].forEach((side) => {
-        sideZs.forEach((z, column) => {
-          const bright = (floor + column * 2 + (side > 0 ? 1 : 0)) % 6 === 0;
-          sidePanels.push({
-            position: [side * 1.826, y, z],
-            scale: [0.035, 0.48, 0.55],
-            color: bright ? "#91d5ec" : column % 2 ? "#327b9b" : "#276886",
-          });
-        });
-      });
-    });
+  face(turn: number) {
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    return (x: number, y: number, depth: number, width: number, height: number, tint: string) => {
+      const base = this.positions.length / 3;
+      const color = new THREE.Color(tint);
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const local = x + u * width / 2;
+        this.positions.push(local * cos + depth * sin, y + v * height / 2, depth * cos - local * sin);
+        this.colors.push(color.r, color.g, color.b);
+      }
+      this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    };
+  }
 
-    [-1.67, -1.01, -0.34, 0.34, 1.01, 1.67].forEach((x) => {
-      frontMullions.push({ position: [x, 3.92, 1.505], scale: [0.045, 5.6, 0.055] });
-    });
-    [-1.22, -0.7, 0, 0.7, 1.22].forEach((z) => {
-      [-1, 1].forEach((side) => {
-        sideMullions.push({ position: [side * 1.855, 3.92, z], scale: [0.055, 5.6, 0.045] });
-      });
-    });
-
-    return { floorBands, frontPanels, frontMullions, sideMullions, sidePanels };
-  }, []);
-
-  return (
-    <group>
-      <Boxes items={floorBands} color={FRAME_DARK} metalness={0.64} roughness={0.34} />
-      <Boxes
-        items={frontPanels}
-        color="#ffffff"
-        emissive="#1b7099"
-        emissiveIntensity={0.16}
-        metalness={0.52}
-        roughness={0.22}
-        vertexColors
-      />
-      <Boxes
-        items={sidePanels}
-        color="#ffffff"
-        emissive="#155d82"
-        emissiveIntensity={0.14}
-        metalness={0.52}
-        roughness={0.22}
-        vertexColors
-      />
-      <Boxes items={[...frontMullions, ...sideMullions]} color={FRAME} metalness={0.78} roughness={0.27} />
-    </group>
-  );
+  build() {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(this.colors, 3));
+    geometry.setIndex(this.indices);
+    return geometry;
+  }
 }
 
-function Balconies() {
-  const { glassRails, sideRails, slabs } = useMemo(() => {
-    const slabs: BoxItem[] = [];
-    const glassRails: BoxItem[] = [];
-    const sideRails: BoxItem[] = [];
-    [2.52, 3.92, 5.32, 6.72].forEach((y) => {
-      slabs.push({ position: [0, y, 1.72], scale: [3.98, 0.09, 0.54] });
-      glassRails.push({ position: [0, y + 0.25, 1.97], scale: [3.82, 0.42, 0.045] });
-      [-1, 1].forEach((side) => {
-        sideRails.push({ position: [side * 1.94, y + 0.25, 1.72], scale: [0.045, 0.42, 0.48] });
+function buildApartment() {
+  const facade = new Facade();
+  const structure: BoxItem[] = [];
+  const fittings: BoxItem[] = [];
+  const glass: BoxItem[] = [];
+  const lights: BoxItem[] = [];
+  const plants: BoxItem[] = [];
+  const fit = (position: Vec3, scale: Vec3, color = silver) => fittings.push({ position, scale, color });
+  const plant = (x: number, y: number, z: number, size: number) => {
+    fit([x, y + 0.32 * size, z], [size, 0.64 * size, size], "#4d5b60");
+    for (let i = -1; i <= 1; i++) {
+      plants.push({
+        position: [x + i * size * 0.28, y + size * (i ? 0.82 : 1.05), z],
+        scale: [size * 0.39, size * (i ? 0.42 : 0.59), size * 0.46],
+        color: i === 0 ? "#468266" : "#2c644f",
       });
-    });
-    return { glassRails, sideRails, slabs };
-  }, []);
+    }
+  };
 
-  return (
-    <group>
-      <Boxes items={slabs} color="#dcecf1" metalness={0.45} roughness={0.38} />
-      <Boxes
-        items={[...glassRails, ...sideRails]}
-        color={GLASS_LIGHT}
-        emissive="#17445b"
-        emissiveIntensity={0.25}
-        metalness={0.58}
-        roughness={0.2}
-      />
-    </group>
+  structure.push(
+    { position: [0, 0.61, 0], scale: [4.85, 1.08, 4.08], color: "#153650" },
+    { position: [0, 3.92, 0], scale: [3.68, 5.62, 2.92], color: "#103754" },
+    { position: [0, 7.18, -0.16], scale: [2.55, 0.92, 1.9], color: "#153852" },
+    { position: [0, 7.69, -0.16], scale: [2.85, 0.1, 2.16], color: silver },
+    { position: [0, 1.1, 2.29], scale: [2.72, 0.1, 0.66], color: graphite },
   );
+  const blues = ["#133654", "#184363", "#266184", "#153957", "#1b5073", "#225877"];
+  const ambers = ["#c89062", "#98634b", "#e4b780", "#a6785c"];
+  for (let level = 0; level <= 8; level++) {
+    const y = 1.13 + level * 0.7;
+    fit([0, y, 0], [3.78, 0.082, 3.02], "#94acbc");
+    fit([0, y - 0.052, 0], [3.745, 0.03, 2.99], graphite);
+  }
+
+  for (let face = 0; face < 4; face++) {
+    const angle = face * Math.PI / 2;
+    const panel = facade.face(angle);
+    const side = face % 2 === 1;
+    const depth = side ? 1.848 : 1.468;
+    const bays = side ? 4 : 5;
+    const pitch = side ? 0.69 : 0.68;
+    const upright = (u: number, y: number, d: number, width: number, height: number, color: string) =>
+      fittings.push({
+        position: [u * Math.cos(angle) + d * Math.sin(angle), y, d * Math.cos(angle) - u * Math.sin(angle)],
+        scale: [width, height, 0.047], rotation: [0, angle, 0], color,
+      });
+
+    for (let i = 0; i <= bays; i++) {
+      upright((i - bays / 2) * pitch, 3.93, depth + 0.023, 0.04, 5.6, silver);
+    }
+    for (let level = 0; level < 8; level++) {
+      const y = 1.48 + level * 0.7;
+      for (let i = 0; i < bays; i++) {
+        const u = (i - (bays - 1) / 2) * pitch;
+        const home = face === 0 && level === 6 && i === 3;
+        const seed = (i * 13 + level * 17 + face * 29 + i * level * 3) % 53;
+        const warm = seed % 7 < 2 && !home;
+        const shade = home ? "#88d2e9" : warm ? ambers[seed % 4] : blues[seed % 6];
+        panel(u, y, depth, pitch - 0.058, 0.536, shade);
+        panel(u, y + 0.194, depth + 0.006, pitch - 0.058, 0.026, "#142f43");
+        panel(u + 0.127, y, depth + 0.009, 0.019, 0.54, "#152c3e");
+        if (home) continue;
+        // Different blind heights and curtain positions break up the repeated bays.
+        if (seed % 3 === 0) {
+          const drop = 0.075 + (seed % 5) * 0.048;
+          panel(u, y + 0.18 - drop / 2, depth + 0.013, pitch - 0.065, drop, warm ? "#946b53" : "#355c75");
+        } else if (warm) {
+          panel(u - 0.249, y - 0.04, depth + 0.014, 0.099, 0.44, "#7b5240");
+          panel(u + 0.239, y - 0.04, depth + 0.014, 0.12, 0.44, "#835844");
+          panel(u, y - 0.22, depth + 0.018, 0.56, 0.088, "#42363a");
+        }
+      }
+    }
+
+    // Carry the window grid around the lobby and rooftop lounge.
+    const baseDepth = side ? 2.433 : 2.048;
+    const basePitch = side ? 0.61 : 0.57;
+    for (let i = 0; i < 7; i++) {
+      if (face === 0 && i >= 2 && i <= 4) continue;
+      const x = (i - 3) * basePitch;
+      panel(x, 0.6, baseDepth, basePitch - 0.048, 0.78, i % 3 ? "#295271" : "#b18059");
+      panel(x, 0.855, baseDepth + 0.008, basePitch - 0.048, 0.033, "#152d44");
+      panel(x, 0.316, baseDepth + 0.011, basePitch - 0.048, 0.19, "#1b3548");
+    }
+    const loungeDepth = [0.8, 1.286, 1.12, 1.286][face];
+    for (let i = -2; i <= 2; i++) {
+      const w = side ? 0.364 : 0.49;
+      const x = i * w + (side ? Math.sin(angle) * 0.16 : 0);
+      panel(x, 7.22, loungeDepth, w - 0.04, 0.68, (i + face) % 3 ? "#38718b" : "#e2aa70");
+      panel(x, 7.42, loungeDepth + 0.006, w - 0.04, 0.028, "#19384d");
+    }
+  }
+
+  // A desk, two screens and a lamp in the original pale-blue window.
+  const front = facade.face(0);
+  front(0.68, 5.5, 1.492, 0.55, 0.052, "#4a3933");
+  for (const x of [0.525, 0.72]) {
+    front(x, 5.572, 1.499, 0.027, 0.112, "#1b2e40");
+    front(x, 5.635, 1.504, 0.18, 0.13, "#092137");
+    front(x, 5.635, 1.509, 0.15, 0.1, "#185481");
+    for (let j = 0; j < 3; j++) {
+      front(x - 0.018, 5.66 - j * 0.024, 1.515, j === 1 ? 0.06 : 0.092, 0.009, j === 1 ? "#ffba7d" : "#77daff");
+    }
+  }
+  front(0.91, 5.64, 1.492, 0.032, 0.24, "#4b4543");
+  front(0.91, 5.746, 1.498, 0.114, 0.075, "#fff0af");
+
+  // Thin glass guards, handrails, privacy fins and a mix of patio furniture.
+  for (const [index, y] of [2.53, 3.93, 5.33, 6.73].entries()) {
+    fit([0, y, 1.72], [3.98, 0.088, 0.54]);
+    fit([0, y + 0.356, 1.974], [3.94, 0.028, 0.04]);
+    glass.push({ position: [0, y + 0.2, 1.97], scale: [3.88, 0.304, 0.019] });
+    for (let j = -4; j <= 4; j++) {
+      fit([j * 0.486, y + 0.197, 1.977], [0.023, 0.308, 0.03], graphite);
+    }
+    for (const sign of [-1, 1]) {
+      fit([sign * 1.944, y + 0.356, 1.74], [0.04, 0.028, 0.5]);
+      glass.push({ position: [sign * 1.944, y + 0.2, 1.74], scale: [0.018, 0.304, 0.47] });
+      if (index < 3 && !(index === 2 && sign === 1)) {
+        fit([sign * 1.01, y + 0.284, 1.734], [0.046, 0.49, 0.4], "#567488");
+      }
+    }
+    const dir = index % 2 ? -1 : 1;
+    plant(dir * 1.69, y + 0.044, 1.74, 0.246);
+    plant(dir * 1.37, y + 0.044, 1.74, 0.154);
+    lights.push({ position: [0, y - 0.026, 1.995], scale: [3.83, 0.017, 0.012] });
+    if (index === 3) continue;
+    const chair = -dir * 1.38;
+    fit([chair, y + 0.13, 1.74], [0.36, 0.16, 0.24], timber);
+    fit([chair, y + 0.234, 1.65], [0.36, 0.18, 0.063], "#95acaa");
+  }
+
+  // Wood-lined entrance with a pair of glazed doors and a lit canopy.
+  fit([0, 0.083, 0], [5.35, 0.14, 4.72], "#66757b");
+  for (let i = 0; i < 3; i++) {
+    fit([0, 0.133 - 0.031 * i, 2.442 + i * 0.156], [2.36 + i * 0.2, 0.063, 0.18], "#93a4ab");
+  }
+  for (const side of [-1, 1]) {
+    front(0.283 * side, 0.585, 2.065, 0.52, 0.82, "#9a795f");
+    front(0.283 * side, 0.519, 2.071, 0.48, 0.64, "#355872");
+    front(0.707 * side, 0.59, 2.065, 0.246, 0.81, "#dba76c");
+    fit([0.078 * side, 0.542, 2.108], [0.03, 0.302, 0.032], "#d6af70");
+    fit([0.556 * side, 0.59, 2.08], [0.044, 0.86, 0.047]);
+    for (let j = 0; j < 6; j++) {
+      fit([(0.91 + j * 0.084) * side, 0.593, 2.092], [0.051, 0.9, 0.104], timber);
+    }
+    lights.push({ position: [side * 0.855, 0.61, 2.127], scale: [0.019, 0.734, 0.022] });
+    plant(1.91 * side, 0.156, 2.223, 0.41);
+    fit([2.441 * side, 0.57, 0], [0.05, 0.042, 4.04], graphite);
+    fit([2.448 * side, 1.117, 0], [0.09, 0.115, 4.18]);
+    for (const z of [-1.87, -1.22, -0.61, 0, 0.61, 1.22, 1.87]) {
+      fit([2.458 * side, 0.589, z], [0.065, 0.91, 0.046]);
+    }
+  }
+  fit([0, 1.172, 2.29], [2.76, 0.056, 0.69]);
+  lights.push({ position: [0, 1.071, 2.626], scale: [2.62, 0.026, 0.018] });
+  for (let j = -4; j <= 4; j++) {
+    fit([j * 0.29, 1.208, 2.31], [0.023, 0.021, 0.62], "#73909c");
+  }
+
+  // Roof garden, slatted pergola, seating and a screened mechanical unit.
+  fit([0, 6.785, 0], [3.78, 0.075, 3.03], "#728993");
+  fit([0, 6.825, 1.25], [3.61, 0.044, 0.86], timber);
+  for (const side of [-1, 1]) {
+    fit([side * 1.85, 6.98, 0], [0.057, 0.38, 3.01], graphite);
+    fit([side * 1.85, 7.19, 0], [0.078, 0.046, 3]);
+    plant(side * 1.56, 6.824, -0.78, 0.374);
+    plant(side * 1.56, 6.824, 0.1, 0.31);
+    fit([side * 1.146, 7.235, 1.426], [0.052, 0.8, 0.052], graphite);
+    fit([side * 1.146, 7.597, 1.15], [0.06, 0.065, 0.77], graphite);
+    fit([side * 0.723, 6.92, 1.103], [0.55, 0.145, 0.32], "#ddc8a7");
+    fit([side * 0.723, 7.055, 0.969], [0.55, 0.154, 0.06], "#a7b7ba");
+  }
+  for (let j = 0; j < 7; j++) {
+    fit([0, 7.652, 0.89 + j * 0.103], [2.43, 0.049, 0.065], timber);
+  }
+  lights.push({ position: [0, 7.578, 1.436], scale: [2.24, 0.028, 0.028] });
+  fit([0, 6.98, -1.47], [3.7, 0.38, 0.063], graphite);
+  for (const x of [-0.87, 0, 0.87]) plant(x, 7.74, 0.53, 0.347);
+  fit([0, 7.864, -0.56], [1.93, 0.246, 0.74], "#506571");
+  for (let j = -5; j <= 5; j++) {
+    fit([j * 0.167, 8.001, -0.56], [0.086, 0.03, 0.69], "#8b9ba1");
+  }
+
+  return { windows: facade.build(), fittings, structure, lights, plants, glass };
 }
 
-function PodiumAndEntrance() {
-  const planters = useMemo<BoxItem[]>(
-    () =>
-      [-1.9, 1.9].map((x) => ({
-        position: [x, 0.3, 2.02],
-        scale: [0.48, 0.48, 0.52],
-      })),
-    [],
-  );
-  const foliage = useMemo<BoxItem[]>(
-    () =>
-      planters.flatMap(({ position }, planter) =>
-        Array.from({ length: 3 }, (_, index) => ({
-          position: [position[0] + (index - 1) * 0.16, 0.69 + (index % 2) * 0.08, position[2]] as Vec3,
-          scale: [0.27, 0.3, 0.27] as Vec3,
-          color: planter === 0 ? "#285d49" : "#1e503e",
-        })),
-      ),
-    [planters],
-  );
-
-  return (
-    <group>
-      <mesh position={[0, 0.08, 0]} receiveShadow raycast={() => undefined}>
-        <boxGeometry args={[5.35, 0.14, 4.72]} />
-        <meshStandardMaterial color="#59666b" metalness={0.18} roughness={0.78} />
-      </mesh>
-      <mesh position={[0, 0.61, 0]} castShadow receiveShadow>
-        <boxGeometry args={[4.85, 1.08, 4.08]} />
-        <meshPhysicalMaterial clearcoat={0.48} color="#174a68" metalness={0.42} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, 0.63, 2.065]} raycast={() => undefined}>
-        <boxGeometry args={[2.35, 0.92, 0.055]} />
-        <meshPhysicalMaterial clearcoat={0.82} color="#32627a" metalness={0.28} opacity={0.72} roughness={0.14} transparent />
-      </mesh>
-      {[-0.55, 0, 0.55].map((x) => (
-        <mesh key={x} position={[x, 0.6, 2.11]} raycast={() => undefined}>
-          <boxGeometry args={[0.035, 0.82, 0.04]} />
-          <meshStandardMaterial color="#b4cbd5" metalness={0.7} roughness={0.28} />
-        </mesh>
-      ))}
-      <mesh position={[0, 1.17, 2.28]} castShadow raycast={() => undefined}>
-        <boxGeometry args={[2.75, 0.1, 0.72]} />
-        <meshStandardMaterial color="#e0eef2" metalness={0.68} roughness={0.3} />
-      </mesh>
-      <mesh position={[0, 1.24, 2.11]} raycast={() => undefined}>
-        <boxGeometry args={[1.55, 0.13, 0.035]} />
-        <meshBasicMaterial color="#65d2ff" toneMapped={false} />
-      </mesh>
-      <Boxes items={planters} color="#26373d" metalness={0.35} roughness={0.58} />
-      <Foliage items={foliage} />
-    </group>
-  );
-}
-
-function Rooftop() {
-  const roofPlanters = useMemo<BoxItem[]>(
-    () =>
-      [-0.72, 0, 0.72].map((x) => ({
-        position: [x, 7.76, 0.52],
-        scale: [0.42, 0.22, 0.32],
-      })),
-    [],
-  );
-  const roofFoliage = useMemo<BoxItem[]>(
-    () =>
-      roofPlanters.map(({ position }, index) => ({
-        position: [position[0], 8.02, position[2]] as Vec3,
-        scale: [0.28, 0.3 + index * 0.03, 0.28] as Vec3,
-        color: index === 1 ? "#31624a" : "#244f3e",
-      })),
-    [roofPlanters],
-  );
-
-  return (
-    <group>
-      <mesh position={[0, 7.18, -0.16]} castShadow>
-        <boxGeometry args={[2.55, 0.92, 1.9]} />
-        <meshPhysicalMaterial clearcoat={0.72} color="#1c465a" metalness={0.48} roughness={0.23} />
-      </mesh>
-      <mesh position={[0, 7.69, -0.16]} castShadow>
-        <boxGeometry args={[2.85, 0.1, 2.16]} />
-        <meshStandardMaterial color="#e1eef2" metalness={0.58} roughness={0.34} />
-      </mesh>
-      {[-1.05, 1.05].map((x) => (
-        <mesh key={x} position={[x, 7.42, 0.92]} raycast={() => undefined}>
-          <boxGeometry args={[0.055, 0.58, 0.055]} />
-          <meshStandardMaterial color={FRAME} metalness={0.76} roughness={0.3} />
-        </mesh>
-      ))}
-      <mesh position={[0, 7.68, 0.92]} raycast={() => undefined}>
-        <boxGeometry args={[2.15, 0.055, 0.055]} />
-        <meshStandardMaterial color={FRAME} metalness={0.76} roughness={0.3} />
-      </mesh>
-      <Boxes items={roofPlanters} color="#34454b" metalness={0.25} roughness={0.66} />
-      <Foliage items={roofFoliage} />
-    </group>
-  );
-}
+const apartment = buildApartment();
 
 export function ApartmentTennisCourt() {
   const courtZ = 6.5;
@@ -391,20 +412,15 @@ export function ApartmentTennisCourt() {
 export default function GlassApartmentDetailed() {
   return (
     <group>
-      <PodiumAndEntrance />
-      <mesh position={[0, 3.92, 0]} castShadow receiveShadow>
-        <boxGeometry args={[3.68, 5.62, 2.92]} />
-        <meshPhysicalMaterial
-          clearcoat={0.9}
-          clearcoatRoughness={0.08}
-          color={GLASS}
-          metalness={0.62}
-          roughness={0.18}
-        />
+      <Boxes items={apartment.structure} color="#ffffff" metalness={0.42} roughness={0.31} castShadow />
+      <Boxes items={apartment.fittings} color="#ffffff" metalness={0.28} roughness={0.48} />
+      <Boxes items={apartment.glass} color="#55aed2" emissive="#185a7d" emissiveIntensity={0.6}
+        metalness={0.43} roughness={0.2} translucent />
+      <Boxes items={apartment.lights} color="#ffe7bd" emissive="#ffbf76" emissiveIntensity={1.04} />
+      <Foliage items={apartment.plants} />
+      <mesh geometry={apartment.windows} raycast={() => undefined}>
+        <meshBasicMaterial vertexColors toneMapped={false} />
       </mesh>
-      <CurtainWall />
-      <Balconies />
-      <Rooftop />
     </group>
   );
 }

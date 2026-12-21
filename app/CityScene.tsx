@@ -1,13 +1,18 @@
 "use client";
 
-import { CameraControls, CameraControlsImpl, Html, PerformanceMonitor } from "@react-three/drei";
+import { BakeShadows, CameraControls, CameraControlsImpl, Html } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
+  createContext,
+  memo,
+  useContext,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
+  type RefObject,
   type ReactNode,
   type Ref,
 } from "react";
@@ -17,13 +22,16 @@ import type { DestinationId } from "./portfolio-data";
 import ClimbingGymDetailed from "./three/ClimbingGymDetailed";
 import ClimbingGymSurroundings from "./three/ClimbingGymSurroundings";
 import BrickHouseStreet from "./three/BrickHouseStreet";
-import ChinatownEastGreyBuildings from "./three/ChinatownEastGreyBuildings";
-import ChinatownBuilding from "./three/ChinatownBuilding";
+import Chinatown from "./three/Chinatown";
+import KensingtonMarket from "./three/KensingtonMarket";
+import NathanPhillipsSquare from "./three/NathanPhillipsSquare";
 import {
+  CN_ROGERS_PLAZA_POSITION,
   CNRogersPlaza,
   CNTowerDetailed,
   RogersCentreDetailed,
 } from "./three/CNTowerRogersCentreDetailed";
+import StreetScene from "./three/StreetScene";
 import CoastalGround, {
   CN_ROGERS_DIVIDER_X,
   COASTAL_ROAD_SETBACK,
@@ -32,11 +40,13 @@ import CoastalGround, {
 } from "./three/CoastalGround";
 import EatonCentreDetailed from "./three/EatonCentreDetailed";
 import GlassApartmentDetailed, { ApartmentTennisCourt } from "./three/GlassApartmentDetailed";
+import Harbourfront from "./three/Harbourfront";
 import McDonaldsDetailed from "./three/McDonaldsDetailed";
 import NeighbourApartmentTTC from "./three/NeighbourApartmentTTC";
 import PopeyesDetailed from "./three/PopeyesDetailed";
 import ShopifyFrontPark from "./three/ShopifyFrontPark";
 import ShopifyOfficeDetailed from "./three/ShopifyOfficeDetailed";
+import StaticBatch from "./three/StaticBatch";
 import UofTAthleticCentre from "./three/UofTAthleticCentre";
 import UofTCampusDetailed from "./three/UofTCampusDetailed";
 import UofTGreyBuildings from "./three/UofTGreyBuildings";
@@ -47,6 +57,7 @@ import YongeDundasCineplex from "./three/YongeDundasCineplex";
 export type MapZoom = (direction: "in" | "out") => void;
 
 type CitySceneProps = {
+  paused: boolean;
   zoomRef: Ref<MapZoom>;
   resetView: number;
   selected: DestinationId | null;
@@ -59,34 +70,77 @@ type CitySceneProps = {
 type Point = readonly [number, number, number];
 type Point2 = readonly [number, number];
 
-const MAX_SCENE_DPR = 1.45;
+const MAX_SCENE_DPR = 1.35;
+const HoverContext = createContext<DestinationId | null>(null);
+type WorldProps = Omit<CitySceneProps, "hovered" | "paused">;
 
-function ScenePerformanceGovernor() {
-  const setDpr = useThree((state) => state.setDpr);
-  const initialDpr = useThree((state) => state.viewport.initialDpr);
+// Keep the chosen resolution on Canvas itself. Otherwise a parent render
+// (e.g. entering a landmark) can reset a renderer-only DPR adjustment.
+function ScenePerformance({
+  onResolution,
+  idle,
+  stats,
+}: {
+  onResolution: (dpr: number) => void;
+  idle: boolean;
+  stats: RefObject<HTMLOutputElement | null>;
+}) {
+  const gl = useThree((state) => state.gl);
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  const sample = useRef({ frames: 0, seconds: 0, fast: 0, slow: 0 });
+  const ceiling = Math.min(MAX_SCENE_DPR, window.devicePixelRatio || 1,
+    Math.max(0.8, Math.sqrt(3_000_000 / (width * height))));
 
-  return (
-    <PerformanceMonitor
-      factor={1}
-      iterations={6}
-      ms={300}
-      step={0.25}
-      onChange={({ factor }) => setDpr(1 + (initialDpr - 1) * factor)}
-    />
-  );
+  useEffect(() => {
+    sample.current = { frames: 0, seconds: 0, fast: 0, slow: 0 };
+    onResolution(ceiling);
+  }, [ceiling, onResolution]);
+
+  // Sample after the city and any outline pass. Require sustained headroom
+  // before increasing resolution to avoid resizing repeatedly on slow GPUs.
+  useFrame((_, delta) => {
+    const period = sample.current;
+    if (idle || delta > 1) {
+      period.frames = period.seconds = period.fast = period.slow = 0;
+      if (idle) stats.current?.replaceChildren("ON DEMAND");
+    } else {
+      period.frames++;
+      period.seconds += delta;
+      if (period.seconds >= 1) {
+        const fps = period.frames / period.seconds;
+        const dpr = gl.getPixelRatio();
+        if (stats.current) {
+          const { calls, triangles } = gl.info.render;
+          stats.current.replaceChildren(`${Math.round(fps)} FPS · ${(1000 / fps).toFixed(1)} ms · ${calls} draws · ${Math.round(triangles / 1000)}k tris · ${dpr.toFixed(2)}×`);
+        }
+        period.slow = fps < 48 ? period.slow + 1 : 0;
+        period.fast = fps > 57 ? period.fast + 1 : 0;
+        if (period.slow >= 2 || period.fast >= 6) {
+          const step = period.slow >= 2 ? -0.15 : 0.1;
+          onResolution(Math.min(ceiling, Math.max(0.8, dpr + step)));
+          period.fast = period.slow = 0;
+        }
+        period.frames = period.seconds = 0;
+      }
+    }
+    if (stats.current) gl.info.reset();
+  }, 2);
+
+  return null;
 }
 
 const ROGERS_CENTRE_POSITION: Point = [-14.7, 0, 4.65];
-const CN_ROGERS_PLAZA_POSITION: Point = [-11, 0, 4.535];
 const APARTMENT_POSITION: Point = [1.5, 0, -15.25];
 const FORMER_APARTMENT_POSITION: Point = [19, 0, -15.25];
 const NEIGHBOUR_APARTMENT_TTC_POSITION: Point = [10.5, 0, -15.25];
 const POPEYES_POSITION: Point = [10.5, 0, -8.75];
 const BRICK_HOUSE_STREET_POSITION: Point = [-30.5, 0, -5.5];
 const CINEPLEX_POSITION: Point = [1.5, 0, -2.25];
-const MCDONALDS_POSITION: Point = [-23, 0, -8.75];
-const CHINATOWN_BUILDING_POSITION: Point = [-15, 0, -2.25];
-const CHINATOWN_EAST_GREY_BUILDINGS_POSITION: Point = [-6.4, 0, -2.25];
+const MCDONALDS_POSITION: Point = [-23, 0, -15.25];
+const CHINATOWN_POSITION: Point = [-23, 0, -8.75];
+const KENSINGTON_POSITION: Point = [-15, 0, -2.25];
+const SQUARE_POSITION: Point = [-7, 0, -2.25];
 const CLIMBING_GYM_POSITION: Point = [-15, 0, -8.75];
 const FORMER_CLIMBING_GYM_POSITION: Point = [-15, 0, -15.25];
 const ATHLETIC_CENTRE_POSITION: Point = FORMER_CLIMBING_GYM_POSITION;
@@ -339,18 +393,9 @@ const CINEPLEX_MIN_X = -1.75;
 const CINEPLEX_MAX_X = 4.75;
 const CINEPLEX_MIN_Z = -4.75;
 const CINEPLEX_MAX_Z = 0.35;
-const MCDONALDS_MIN_X = -26.35;
-const MCDONALDS_MAX_X = -19.65;
-const MCDONALDS_MIN_Z = -11.35;
-const MCDONALDS_MAX_Z = -6.15;
-const CHINATOWN_BUILDING_MIN_X = -18.35;
-const CHINATOWN_BUILDING_MAX_X = -11.65;
-const CHINATOWN_BUILDING_MIN_Z = -4.85;
-const CHINATOWN_BUILDING_MAX_Z = 0.35;
-const CHINATOWN_EAST_GREY_BUILDINGS_MIN_X = -9.35;
-const CHINATOWN_EAST_GREY_BUILDINGS_MAX_X = -3.45;
-const CHINATOWN_EAST_GREY_BUILDINGS_MIN_Z = -4.8;
-const CHINATOWN_EAST_GREY_BUILDINGS_MAX_Z = 0.2;
+// All four parcels share the same 8 x 6.5 street grid. Reserve the interior
+// of each block from the same coordinates used to place its model.
+const CUSTOM_BLOCKS = [MCDONALDS_POSITION, CHINATOWN_POSITION, KENSINGTON_POSITION, SQUARE_POSITION];
 const ATHLETIC_CENTRE_MIN_X = -18.35;
 const ATHLETIC_CENTRE_MAX_X = -11.65;
 const ATHLETIC_CENTRE_MIN_Z = -17.85;
@@ -425,6 +470,11 @@ function verticalRoadSpans(x: number) {
   );
   return end - CITY_MIN_Z > 0.5 ? [{ start: CITY_MIN_Z, end }] : [];
 }
+
+const STREETS = [
+  ...ROAD_Z.flatMap(z => horizontalRoadSpans(z).map(span => ({ ...span, fixed: z, axis: "x" as const }))),
+  ...ROAD_X.flatMap(x => verticalRoadSpans(x).map(span => ({ ...span, fixed: x, axis: "z" as const }))),
+];
 
 type ProtectionProfile = {
   disk: number;
@@ -687,36 +737,10 @@ function blocksCineplexBlock(building: Building) {
   );
 }
 
-function blocksMcDonaldsBlock(building: Building) {
-  const halfWidth = building.width * 0.5;
-  const halfDepth = building.depth * 0.5;
-  return (
-    building.x + halfWidth > MCDONALDS_MIN_X &&
-    building.x - halfWidth < MCDONALDS_MAX_X &&
-    building.z + halfDepth > MCDONALDS_MIN_Z &&
-    building.z - halfDepth < MCDONALDS_MAX_Z
-  );
-}
-
-function blocksChinatownBuildingBlock(building: Building) {
-  const halfWidth = building.width * 0.5;
-  const halfDepth = building.depth * 0.5;
-  return (
-    building.x + halfWidth > CHINATOWN_BUILDING_MIN_X &&
-    building.x - halfWidth < CHINATOWN_BUILDING_MAX_X &&
-    building.z + halfDepth > CHINATOWN_BUILDING_MIN_Z &&
-    building.z - halfDepth < CHINATOWN_BUILDING_MAX_Z
-  );
-}
-
-function blocksChinatownEastGreyBuildingsParcel(building: Building) {
-  const halfWidth = building.width * 0.5;
-  const halfDepth = building.depth * 0.5;
-  return (
-    building.x + halfWidth > CHINATOWN_EAST_GREY_BUILDINGS_MIN_X &&
-    building.x - halfWidth < CHINATOWN_EAST_GREY_BUILDINGS_MAX_X &&
-    building.z + halfDepth > CHINATOWN_EAST_GREY_BUILDINGS_MIN_Z &&
-    building.z - halfDepth < CHINATOWN_EAST_GREY_BUILDINGS_MAX_Z
+function overlapsCustomBlock(building: Building) {
+  return CUSTOM_BLOCKS.some(([x, , z]) =>
+    Math.abs(building.x - x) < 3.35 + building.width / 2 &&
+    Math.abs(building.z - z) < 2.6 + building.depth / 2,
   );
 }
 
@@ -858,9 +882,7 @@ function createCityData(): CityData {
         blocksBrickHouseStreet(building) ||
         blocksShopifyFrontPark(building) ||
         blocksCineplexBlock(building) ||
-        blocksMcDonaldsBlock(building) ||
-        blocksChinatownBuildingBlock(building) ||
-        blocksChinatownEastGreyBuildingsParcel(building) ||
+        overlapsCustomBlock(building) ||
         blocksAthleticCentreBlock(building) ||
         blocksUofTGreyBuildingsParcel(building) ||
         blocksEatonCentreExpansion(building)
@@ -1002,7 +1024,7 @@ function WindowBatch({
 
   useFrame(({ clock }) => {
     if (!changing || reducedMotion || !material.current) return;
-    const time = clock.getElapsedTime();
+    const time = clock.elapsedTime;
     material.current.opacity =
       0.62 + Math.sin(time * 1.3) * 0.12 + Math.sin(time * 0.37) * 0.08;
   });
@@ -1266,389 +1288,6 @@ function SkylineArchitecture({ buildings }: { buildings: Building[] }) {
   );
 }
 
-function Streets() {
-  const horizontalRoads = useMemo(
-    () =>
-      ROAD_Z.flatMap((z) =>
-        horizontalRoadSpans(z).map(({ end, start }) => ({
-          axis: "x" as const,
-          center: (start + end) * 0.5,
-          fixed: z,
-          length: Math.max(0, end - start),
-          start,
-          end,
-        })),
-      ),
-    [],
-  );
-  const verticalRoads = useMemo(
-    () =>
-      ROAD_X.flatMap((x) =>
-        verticalRoadSpans(x).map(({ end, start }) => ({
-          axis: "z" as const,
-          center: (start + end) * 0.5,
-          fixed: x,
-          length: end - start,
-          start,
-          end,
-        })),
-      ),
-    [],
-  );
-  const roadMarkings = useMemo<InstanceTransform[]>(() => {
-    const markings: InstanceTransform[] = [];
-    horizontalRoads.forEach((road) => {
-      for (let x = road.start + 0.8; x <= road.end; x += 1.8) {
-        markings.push({
-          position: [x, 0.071, road.fixed],
-          scale: [0.48, 0.012, 0.015],
-        });
-      }
-    });
-    verticalRoads.forEach((road) => {
-      for (let z = road.start + 0.8; z <= road.end; z += 1.8) {
-        markings.push({
-          position: [road.fixed, 0.072, z],
-          scale: [0.015, 0.012, 0.48],
-        });
-      }
-    });
-    return markings;
-  }, [horizontalRoads, verticalRoads]);
-  const curbLines = useMemo<InstanceTransform[]>(
-    () => [
-      ...horizontalRoads.flatMap((road) => [
-        {
-          position: [road.center, 0.075, road.fixed - 0.66] as Point,
-          scale: [road.length, 0.075, 0.08] as Point,
-        },
-        {
-          position: [road.center, 0.075, road.fixed + 0.66] as Point,
-          scale: [road.length, 0.075, 0.08] as Point,
-        },
-      ]),
-      ...verticalRoads.flatMap((road) => {
-        const curbEnd =
-          road.fixed === CN_ROGERS_DIVIDER_X ? 0.34 : road.end;
-        const curbLength = curbEnd - road.start;
-        const curbCenter = (road.start + curbEnd) * 0.5;
-        return [
-          {
-            position: [road.fixed - 0.66, 0.075, curbCenter] as Point,
-            scale: [0.08, 0.075, curbLength] as Point,
-          },
-          {
-            position: [road.fixed + 0.66, 0.075, curbCenter] as Point,
-            scale: [0.08, 0.075, curbLength] as Point,
-          },
-        ];
-      }),
-    ],
-    [horizontalRoads, verticalRoads],
-  );
-  const crosswalks = useMemo<InstanceTransform[]>(
-    () =>
-      ROAD_X.flatMap((x) =>
-        ROAD_Z.flatMap((z) =>
-          z < shorelineZAtX(x) - 4.5 &&
-          x <= horizontalRoadEnd(z) &&
-          unionRailZAtX(x) === null &&
-          !(x === CN_ROGERS_DIVIDER_X && z === 1)
-            ? Array.from({ length: 6 }, (_, index) => ({
-                position: [x - 0.47 + index * 0.19, 0.094, z + 0.82] as Point,
-                scale: [0.055, 0.012, 0.24] as Point,
-              }))
-            : [],
-        ),
-      ),
-    [],
-  );
-  const lampPoles = useMemo<InstanceTransform[]>(() => {
-    const poles: InstanceTransform[] = [];
-    horizontalRoads.forEach((road, roadIndex) => {
-      for (let x = road.start + 2; x <= road.end - 1; x += 4.4) {
-        const side = (Math.round(x / 4.4) + roadIndex) % 2 === 0 ? -1 : 1;
-        poles.push({
-          position: [x, 0.56, road.fixed + side * 0.82],
-          scale: [0.018, 0.56, 0.018],
-        });
-      }
-    });
-    return poles;
-  }, [horizontalRoads]);
-  const lampHeads = useMemo<InstanceTransform[]>(
-    () =>
-      lampPoles.map((pole) => ({
-        position: [pole.position[0], 1.02, pole.position[2]],
-        scale: [0.055, 0.025, 0.055],
-      })),
-    [lampPoles],
-  );
-
-  return (
-    <group>
-      {horizontalRoads.map((road) => (
-        <mesh
-          key={`road-z-${road.fixed}-${road.start}`}
-          position={[road.center, 0.04, road.fixed]}
-          receiveShadow
-        >
-          <boxGeometry args={[road.length, 0.055, 1.32]} />
-          <meshPhysicalMaterial
-            clearcoat={0.42}
-            clearcoatRoughness={0.3}
-            color="#02060c"
-            metalness={0}
-            roughness={0.38}
-          />
-        </mesh>
-      ))}
-      {verticalRoads.map((road) => (
-        <mesh
-          key={`road-x-${road.fixed}-${road.start}`}
-          position={[road.fixed, 0.041, road.center]}
-          receiveShadow
-        >
-          <boxGeometry args={[1.32, 0.055, road.length]} />
-          <meshPhysicalMaterial
-            clearcoat={0.42}
-            clearcoatRoughness={0.3}
-            color="#02060c"
-            metalness={0}
-            roughness={0.38}
-          />
-        </mesh>
-      ))}
-      <DetailInstances items={roadMarkings} color="#466076" opacity={0.45} />
-      <DetailInstances items={curbLines} color="#64717a" opacity={0.38} />
-      <DetailInstances items={crosswalks} color="#80909a" opacity={0.42} />
-      <DetailInstances items={lampPoles} color="#182937" opacity={0.95} />
-      <DetailInstances items={lampHeads} color="#ffd095" opacity={0.9} />
-    </group>
-  );
-}
-
-function MarinaBoat({
-  position,
-  rotation = 0,
-  scale = 1,
-  sail = false,
-  passengers = false,
-}: {
-  position: Point;
-  rotation?: number;
-  scale?: number;
-  sail?: boolean;
-  passengers?: boolean;
-}) {
-  return (
-    <group position={position} rotation-y={rotation} scale={scale}>
-      <mesh position={[0, 0.12, 0]} castShadow>
-        <boxGeometry args={[0.42, 0.18, 1.16]} />
-        <meshStandardMaterial color="#d9dde0" roughness={0.48} metalness={0.08} />
-      </mesh>
-      <mesh position={[0, 0.12, -0.67]} rotation-x={-Math.PI / 2} castShadow>
-        <coneGeometry args={[0.3, 0.62, 4]} />
-        <meshStandardMaterial color="#cbd3d8" roughness={0.52} metalness={0.08} />
-      </mesh>
-      <mesh position={[0, 0.27, 0.12]}>
-        <boxGeometry args={[0.28, 0.2, 0.42]} />
-        <meshPhysicalMaterial
-          clearcoat={0.65}
-          color="#173248"
-          metalness={0.36}
-          roughness={0.22}
-        />
-      </mesh>
-      <mesh position={[-0.23, 0.2, 0.43]}>
-        <sphereGeometry args={[0.025, 8, 8]} />
-        <meshBasicMaterial color="#f16e64" toneMapped={false} />
-      </mesh>
-      <mesh position={[0.23, 0.2, 0.43]}>
-        <sphereGeometry args={[0.025, 8, 8]} />
-        <meshBasicMaterial color="#68d8a1" toneMapped={false} />
-      </mesh>
-      {sail && (
-        <>
-          <mesh position={[0, 0.82, 0.08]}>
-            <cylinderGeometry args={[0.014, 0.018, 1.35, 8]} />
-            <meshStandardMaterial color="#aeb8bd" metalness={0.45} roughness={0.42} />
-          </mesh>
-          <mesh position={[0.13, 0.88, 0.07]} rotation-z={-0.12} scale={[0.22, 0.68, 0.025]}>
-            <coneGeometry args={[1, 1.7, 3]} />
-            <meshStandardMaterial
-              color="#e7e1d5"
-              opacity={0.88}
-              roughness={0.74}
-              side={THREE.DoubleSide}
-              transparent
-            />
-          </mesh>
-        </>
-      )}
-      {passengers && (
-        <group>
-          {[
-            { x: -0.11, z: -0.12, shirt: "#4ca6d2" },
-            { x: 0.12, z: 0.03, shirt: "#dbe9ee" },
-          ].map((person) => (
-            <group key={person.x} position={[person.x, 0, person.z]}>
-              <mesh position={[0, 0.46, 0]} raycast={() => undefined}>
-                <cylinderGeometry args={[0.045, 0.055, 0.18, 8]} />
-                <meshStandardMaterial color={person.shirt} roughness={0.72} />
-              </mesh>
-              <mesh position={[0, 0.59, 0]} raycast={() => undefined}>
-                <sphereGeometry args={[0.048, 8, 8]} />
-                <meshStandardMaterial color="#b98365" roughness={0.84} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      )}
-      <mesh position={[-0.18, 0.025, 0.9]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[0.015, 1.15]} />
-        <meshBasicMaterial color="#86cce8" opacity={0.24} transparent />
-      </mesh>
-      <mesh position={[0.18, 0.025, 0.9]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[0.015, 1.15]} />
-        <meshBasicMaterial color="#86cce8" opacity={0.24} transparent />
-      </mesh>
-    </group>
-  );
-}
-
-type TrafficLight = {
-  axis: "x" | "z";
-  lane: number;
-  start: number;
-  end: number;
-  direction: 1 | -1;
-  phase: number;
-  speed: number;
-  red: boolean;
-};
-
-function TrafficBatch({
-  lights,
-  reducedMotion,
-  color,
-}: {
-  lights: TrafficLight[];
-  reducedMotion: boolean;
-  color: string;
-}) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const helper = useMemo(() => new THREE.Object3D(), []);
-
-  useFrame(({ clock }) => {
-    if (!mesh.current) return;
-    const elapsed = reducedMotion ? 0 : clock.getElapsedTime();
-
-    lights.forEach((light, index) => {
-      const cycle = (light.phase * 2 + elapsed * light.speed * 2) % 2;
-      const progress = cycle <= 1 ? cycle : 2 - cycle;
-      const directedProgress = light.direction === 1 ? progress : 1 - progress;
-      const horizontalPosition = THREE.MathUtils.lerp(
-        light.start,
-        light.end,
-        directedProgress,
-      );
-      const verticalPosition = THREE.MathUtils.lerp(
-        light.start,
-        light.end,
-        directedProgress,
-      );
-      helper.position.set(
-        light.axis === "x" ? horizontalPosition : light.lane,
-        0.12,
-        light.axis === "x" ? light.lane : verticalPosition,
-      );
-      helper.rotation.set(0, light.axis === "x" ? Math.PI / 2 : 0, 0);
-      helper.scale.set(0.08, 0.045, 0.28);
-      helper.updateMatrix();
-      mesh.current?.setMatrixAt(index, helper.matrix);
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh
-      ref={mesh}
-      args={[undefined, undefined, lights.length]}
-      frustumCulled={false}
-    >
-      <boxGeometry />
-      <meshBasicMaterial color={color} toneMapped={false} />
-    </instancedMesh>
-  );
-}
-
-function Traffic({ reducedMotion }: { reducedMotion: boolean }) {
-  const lights = useMemo<TrafficLight[]>(() => {
-    const lanes: TrafficLight[] = [];
-    const roadLanes = [
-      ...ROAD_Z.flatMap((road) =>
-        horizontalRoadSpans(road).flatMap(({ end, start }) => [
-          {
-            axis: "x" as const,
-            lane: road - 0.25,
-            start: start + 0.55,
-            end: end - 0.55,
-          },
-          {
-            axis: "x" as const,
-            lane: road + 0.25,
-            start: start + 0.55,
-            end: end - 0.55,
-          },
-        ]),
-      ),
-      ...ROAD_X.filter((x) => x !== CN_ROGERS_DIVIDER_X).flatMap((x) =>
-        verticalRoadSpans(x).flatMap(({ end, start }) => [
-          {
-            axis: "z" as const,
-            lane: x - 0.25,
-            start: start + 0.55,
-            end: end - 0.55,
-          },
-          {
-            axis: "z" as const,
-            lane: x + 0.25,
-            start: start + 0.55,
-            end: end - 0.55,
-          },
-        ]),
-      ),
-    ];
-    for (let index = 0; index < 48; index += 1) {
-      const road = roadLanes[index % roadLanes.length];
-      lanes.push({
-        ...road,
-        direction: index % 2 === 0 ? 1 : -1,
-        phase: (index * 0.173) % 1,
-        speed: 0.025 + (index % 5) * 0.004,
-        red: index % 3 === 0,
-      });
-    }
-    return lanes;
-  }, []);
-
-  return (
-    <group>
-      <TrafficBatch
-        lights={lights.filter((light) => !light.red)}
-        reducedMotion={reducedMotion}
-        color="#d8f4ff"
-      />
-      <TrafficBatch
-        lights={lights.filter((light) => light.red)}
-        reducedMotion={reducedMotion}
-        color="#ff705f"
-      />
-    </group>
-  );
-}
-
 function FogBanks({ reducedMotion }: { reducedMotion: boolean }) {
   const group = useRef<THREE.Group>(null);
 
@@ -1656,10 +1295,10 @@ function FogBanks({ reducedMotion }: { reducedMotion: boolean }) {
     if (!group.current) return;
     group.current.position.x = reducedMotion
       ? 0
-      : Math.sin(clock.getElapsedTime() * 0.075) * 2.2;
+      : Math.sin(clock.elapsedTime * 0.075) * 2.2;
     group.current.position.z = reducedMotion
       ? 0
-      : Math.cos(clock.getElapsedTime() * 0.055) * 0.7;
+      : Math.cos(clock.elapsedTime * 0.055) * 0.7;
   });
 
   return (
@@ -1702,7 +1341,7 @@ function LocationMarker({
     if (!marker.current || !material.current) return;
     const pulse = reducedMotion
       ? 1
-      : 1 + Math.sin(clock.getElapsedTime() * 2.25) * 0.08;
+      : 1 + Math.sin(clock.elapsedTime * 2.25) * 0.08;
     marker.current.scale.setScalar(active ? pulse * 1.18 : pulse);
     material.current.opacity = active ? 0.95 : 0.56;
   });
@@ -1849,12 +1488,21 @@ function LandmarkModel({ highlighted, children }: { highlighted: boolean; childr
     return () => group.traverse((object) => object.layers.disable(OUTLINE_LAYER));
   }, [highlighted]);
 
-  return <group ref={model}>{children}</group>;
+  return <group ref={model} name={highlighted ? "outline-target" : ""}>{children}</group>;
 }
 
 // Render the hovered model as one depth mask, so windows and overlapping
 // meshes share a silhouette. The original city materials stay untouched.
-function LandmarkOutline({ enabled }: { enabled: boolean }) {
+function LandmarkOutline() {
+  const hovered = useContext(HoverContext);
+  const cache = useRef({
+    target: null as DestinationId | null,
+    view: new THREE.Matrix4(),
+    previousView: new THREE.Matrix4(),
+    bounds: new THREE.Box3(),
+    projected: new THREE.Box3(),
+    scissor: new THREE.Vector4(),
+  });
   const { mask, depth, outline, size } = useMemo(() => {
     const mask = new THREE.WebGLRenderTarget(1, 1, {
       depthTexture: new THREE.DepthTexture(1, 1),
@@ -1905,31 +1553,67 @@ function LandmarkOutline({ enabled }: { enabled: boolean }) {
     outline.dispose();
   }, [mask, depth, outline]);
 
-  useFrame(({ gl, scene, camera }) => {
+  useFrame(({ gl, scene, camera, size: viewport }) => {
     gl.render(scene, camera);
-    if (!enabled) return;
+    const cached = cache.current;
+    if (!hovered) {
+      cached.target = null;
+      return;
+    }
 
+    // A stationary landmark retains its silhouette until the camera moves.
+    // Harbourfront's boats bob, so their mask needs a fresh pass each frame.
     gl.getDrawingBufferSize(size);
-    mask.setSize(size.x, size.y);
-    const layers = camera.layers.mask;
-    const override = scene.overrideMaterial;
+    cached.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const changed = cached.target !== hovered;
+    if (changed) {
+      const model = scene.getObjectByName("outline-target");
+      if (!model) return;
+      cached.bounds.setFromObject(model).expandByScalar(0.05);
+    }
+    const resized = mask.width !== size.x || mask.height !== size.y;
+    if (changed || resized || hovered === "projects" || !cached.view.equals(cached.previousView)) {
+      mask.setSize(size.x, size.y);
+      const layers = camera.layers.mask;
+      const override = scene.overrideMaterial;
+      try {
+        camera.layers.set(OUTLINE_LAYER);
+        scene.overrideMaterial = depth;
+        gl.setRenderTarget(mask);
+        gl.render(scene, camera);
+        cached.target = hovered;
+        cached.previousView.copy(cached.view);
+      } finally {
+        gl.setRenderTarget(null);
+        camera.layers.mask = layers;
+        scene.overrideMaterial = override;
+      }
+    }
+
+    // Limit the eight texture lookups per pixel to the building's screen
+    // rectangle. If the near plane intersects it, use the full viewport.
+    const box = cached.projected.copy(cached.bounds).applyMatrix4(camera.matrixWorldInverse);
     const autoClear = gl.autoClear;
-    const updateShadows = gl.shadowMap.autoUpdate;
+    const scissorTest = gl.getScissorTest();
+    gl.getScissor(cached.scissor);
     try {
-      gl.shadowMap.autoUpdate = false;
-      camera.layers.set(OUTLINE_LAYER);
-      scene.overrideMaterial = depth;
-      gl.setRenderTarget(mask);
-      gl.render(scene, camera);
-      gl.setRenderTarget(null);
+      if (box.max.z < -camera.near && !box.isEmpty()) {
+        box.applyMatrix4(camera.projectionMatrix);
+        const { width, height } = viewport;
+        const left = Math.max(0, (box.min.x + 1) * width / 2 - 4);
+        const bottom = Math.max(0, (box.min.y + 1) * height / 2 - 4);
+        const right = Math.min(width, (box.max.x + 1) * width / 2 + 4);
+        const top = Math.min(height, (box.max.y + 1) * height / 2 + 4);
+        if (right <= left || top <= bottom) return;
+        gl.setScissor(left, bottom, right - left, top - bottom);
+        gl.setScissorTest(true);
+      }
       gl.autoClear = false;
       outline.render(gl);
     } finally {
-      gl.setRenderTarget(null);
-      camera.layers.mask = layers;
-      scene.overrideMaterial = override;
+      gl.setScissor(cached.scissor);
+      gl.setScissorTest(scissorTest);
       gl.autoClear = autoClear;
-      gl.shadowMap.autoUpdate = updateShadows;
     }
   }, 1);
 
@@ -1939,12 +1623,12 @@ function LandmarkOutline({ enabled }: { enabled: boolean }) {
 function InteractiveLandmark({
   id,
   selected,
-  hovered,
   onSelect,
   onHover,
   reducedMotion,
   children,
-}: CitySceneProps & { id: DestinationId; children: ReactNode }) {
+}: WorldProps & { id: DestinationId; children: ReactNode }) {
+  const hovered = useContext(HoverContext);
   const definition = LANDMARKS[id];
   const active = selected === id || hovered === id;
 
@@ -1984,127 +1668,7 @@ function InteractiveLandmark({
   );
 }
 
-function Harbourfront({ reducedMotion }: { reducedMotion: boolean }) {
-  const boats = useRef<THREE.Group>(null);
-  const dockPlankSeams = useMemo<InstanceTransform[]>(
-    () => [
-      ...Array.from({ length: 14 }, (_, index) => ({
-        position: [-2.65 + index * 0.41, 0.307, -1.8] as Point,
-        scale: [0.018, 0.014, 1.02] as Point,
-      })),
-      ...[-1.7, 0, 1.7].flatMap((x) =>
-        Array.from({ length: 10 }, (_, index) => ({
-          position: [x, 0.187, -1.08 + index * 0.34] as Point,
-          scale: [0.29, 0.014, 0.018] as Point,
-        })),
-      ),
-    ],
-    [],
-  );
-  const dockEdgeTrim = useMemo<InstanceTransform[]>(
-    () => [
-      { position: [0, 0.22, -2.34], scale: [5.82, 0.12, 0.06] },
-      { position: [0, 0.22, -1.26], scale: [5.82, 0.12, 0.06] },
-      ...[-1.7, 0, 1.7].flatMap((x) => [
-        { position: [x - 0.16, 0.115, 0.4] as Point, scale: [0.045, 0.13, 3.35] as Point },
-        { position: [x + 0.16, 0.115, 0.4] as Point, scale: [0.045, 0.13, 3.35] as Point },
-      ]),
-    ],
-    [],
-  );
-  const canopyPosts = useMemo<InstanceTransform[]>(
-    () =>
-      [-1.18, 1.18].flatMap((x) =>
-        [-2.05, -1.52].map((z) => ({
-          position: [x, 0.61, z] as Point,
-          scale: [0.055, 0.61, 0.055] as Point,
-        })),
-      ),
-    [],
-  );
-  const mooringCleats = useMemo<InstanceTransform[]>(
-    () =>
-      [-1.7, 0, 1.7].flatMap((x) => [
-        { position: [x - 0.11, 0.27, 1.9] as Point, scale: [0.12, 0.08, 0.05] as Point },
-        { position: [x + 0.11, 0.27, 1.9] as Point, scale: [0.12, 0.08, 0.05] as Point },
-      ]),
-    [],
-  );
-
-  useFrame(({ clock }) => {
-    if (!boats.current) return;
-    boats.current.position.y = reducedMotion
-      ? 0
-      : Math.sin(clock.getElapsedTime() * 0.75) * 0.025;
-  });
-
-  return (
-    <group>
-      <mesh position={[0, 0.15, -1.8]} castShadow>
-        <boxGeometry args={[5.8, 0.3, 1.1]} />
-        <meshStandardMaterial color="#5a5147" metalness={0.16} roughness={0.76} />
-      </mesh>
-      <mesh position={[0, 0.58, -1.78]} castShadow>
-        <boxGeometry args={[2.7, 0.58, 0.72]} />
-        <meshPhysicalMaterial
-          clearcoat={0.82}
-          color="#0c2a3b"
-          metalness={0.42}
-          opacity={0.78}
-          roughness={0.2}
-          transparent
-        />
-      </mesh>
-      <mesh position={[0, 0.93, -1.78]}>
-        <boxGeometry args={[3.05, 0.08, 0.94]} />
-        <meshStandardMaterial color="#cad1d2" metalness={0.25} roughness={0.48} />
-      </mesh>
-      <mesh position={[0, 0.865, -1.78]} raycast={() => undefined}>
-        <boxGeometry args={[2.42, 0.035, 0.08]} />
-        <meshBasicMaterial color="#8bdfff" opacity={0.72} transparent toneMapped={false} />
-      </mesh>
-      <DetailInstances items={canopyPosts} color="#77909b" opacity={0.94} />
-      {[-1.7, 0, 1.7].map((x) => (
-        <mesh key={x} position={[x, 0.09, 0.4]} castShadow>
-          <boxGeometry args={[0.3, 0.18, 3.35]} />
-          <meshStandardMaterial color="#665548" metalness={0.1} roughness={0.84} />
-        </mesh>
-      ))}
-      <DetailInstances items={dockPlankSeams} color="#2d3132" opacity={0.56} />
-      <DetailInstances items={dockEdgeTrim} color="#182830" opacity={0.94} />
-      <DetailInstances items={mooringCleats} color="#91a5ad" opacity={0.94} />
-      {[-2.55, -1.7, 0, 1.7, 2.55].map((x) => (
-        <group key={x} position={[x, 0, -1.28]}>
-          <mesh position={[0, 0.42, 0]}>
-            <cylinderGeometry args={[0.035, 0.05, 0.84, 8]} />
-            <meshStandardMaterial color="#263642" metalness={0.55} roughness={0.42} />
-          </mesh>
-          <mesh position={[0, 0.87, 0]}>
-            <sphereGeometry args={[0.055, 8, 8]} />
-            <meshBasicMaterial color="#ffd39c" toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-      <group ref={boats}>
-        <MarinaBoat position={[-2.3, 0.03, 0.18]} rotation={0.08} scale={0.72} sail />
-        <MarinaBoat position={[-1.1, 0.03, 1.3]} rotation={-0.06} scale={0.58} />
-        <MarinaBoat position={[0.58, 0.03, 0.42]} rotation={0.12} scale={0.76} sail passengers />
-        <MarinaBoat position={[1.2, 0.03, 1.48]} rotation={-0.09} scale={0.6} />
-        <MarinaBoat position={[2.35, 0.03, 0.22]} rotation={0.05} scale={0.66} sail />
-      </group>
-      <mesh position={[2.72, 0.19, 2.1]}>
-        <sphereGeometry args={[0.09, 10, 10]} />
-        <meshBasicMaterial color="#f36f5e" toneMapped={false} />
-      </mesh>
-      <mesh position={[2.72, 0.43, 2.1]}>
-        <cylinderGeometry args={[0.018, 0.025, 0.48, 8]} />
-        <meshStandardMaterial color="#a9b3b8" metalness={0.42} roughness={0.48} />
-      </mesh>
-    </group>
-  );
-}
-
-function Landmarks(props: CitySceneProps) {
+function Landmarks(props: WorldProps) {
   return (
     <group>
       <group position={BRICK_HOUSE_STREET_POSITION}>
@@ -2116,11 +1680,14 @@ function Landmarks(props: CitySceneProps) {
       <group position={MCDONALDS_POSITION}>
         <McDonaldsDetailed />
       </group>
-      <group position={CHINATOWN_BUILDING_POSITION}>
-        <ChinatownBuilding />
+      <group position={CHINATOWN_POSITION}>
+        <Chinatown />
       </group>
-      <group position={CHINATOWN_EAST_GREY_BUILDINGS_POSITION}>
-        <ChinatownEastGreyBuildings />
+      <group position={KENSINGTON_POSITION}>
+        <KensingtonMarket />
+      </group>
+      <group position={SQUARE_POSITION}>
+        <NathanPhillipsSquare />
       </group>
       <group position={ATHLETIC_CENTRE_POSITION}>
         <UofTAthleticCentre />
@@ -2150,16 +1717,16 @@ function Landmarks(props: CitySceneProps) {
         <ShopifyFrontPark />
       </group>
       <group position={CLIMBING_GYM_POSITION} scale={0.66}>
-        <ClimbingGymSurroundings />
+        <StaticBatch><ClimbingGymSurroundings /></StaticBatch>
       </group>
       <InteractiveLandmark id="about" {...props}>
         <GlassApartmentDetailed />
       </InteractiveLandmark>
       <InteractiveLandmark id="education" {...props}>
-        <UofTCampusDetailed />
+        <StaticBatch><UofTCampusDetailed /></StaticBatch>
       </InteractiveLandmark>
       <InteractiveLandmark id="experience" {...props}>
-        <ShopifyOfficeDetailed reducedMotion={props.reducedMotion} />
+        <StaticBatch><ShopifyOfficeDetailed reducedMotion={props.reducedMotion} /></StaticBatch>
       </InteractiveLandmark>
       <InteractiveLandmark id="market" {...props}>
         <EatonCentreDetailed />
@@ -2169,7 +1736,7 @@ function Landmarks(props: CitySceneProps) {
       </InteractiveLandmark>
       <InteractiveLandmark id="hobbies" {...props}>
         <group scale={0.66}>
-          <ClimbingGymDetailed includeStreetDetails={false} />
+          <StaticBatch><ClimbingGymDetailed includeStreetDetails={false} /></StaticBatch>
         </group>
       </InteractiveLandmark>
       <group position={UNION_STATION_POSITION}>
@@ -2191,10 +1758,10 @@ function Landmarks(props: CitySceneProps) {
   );
 }
 
-function CityWorld(props: CitySceneProps) {
+const CityWorld = memo(function CityWorld(props: WorldProps) {
   return (
     <>
-      {!props.reducedMotion && <ScenePerformanceGovernor />}
+      <BakeShadows />
       <color attach="background" args={[MIDNIGHT]} />
       <fog attach="fog" args={["#030a15", 60, 135]} />
       <ambientLight color="#6e8eae" intensity={0.34} />
@@ -2228,66 +1795,75 @@ function CityWorld(props: CitySceneProps) {
       <pointLight color="#f0b66f" decay={2} distance={10} intensity={13} position={[-15, 3.2, -14.1]} />
 
       <CoastalGround reducedMotion={props.reducedMotion} />
-      <Streets />
+      <StreetScene roads={STREETS} reducedMotion={props.reducedMotion} />
       <ProceduralSkyline reducedMotion={props.reducedMotion} />
-      <Traffic reducedMotion={props.reducedMotion} />
       <Landmarks {...props} />
-      <LandmarkOutline enabled={props.hovered !== null} />
+      <LandmarkOutline />
       <FogBanks reducedMotion={props.reducedMotion} />
       <CameraRig {...props} />
     </>
   );
-}
+});
 
-export default function CityScene(props: CitySceneProps) {
+export default function CityScene({ hovered, paused, ...props }: CitySceneProps) {
+  const [dpr, setDpr] = useState(MAX_SCENE_DPR);
+  const stats = useRef<HTMLOutputElement>(null);
+  const [showStats] = useState(() => typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("perf") === "1");
+  const idle = props.reducedMotion || paused;
   // A browser can fire click after dragging back onto the starting building.
   const gesture = useRef({ x: 0, y: 0, dragged: false });
 
   return (
-    <Canvas
-      aria-hidden="true"
-      style={{ cursor: props.hovered ? "pointer" : "grab" }}
-      onPointerDownCapture={(event) => {
-        if (event.isPrimary) {
-          gesture.current = { x: event.clientX, y: event.clientY, dragged: false };
-        } else {
-          gesture.current.dragged = true;
-        }
-      }}
-      onPointerMoveCapture={(event) => {
-        const start = gesture.current;
-        if (event.buttons && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) {
-          start.dragged = true;
-        }
-      }}
-      onClickCapture={(event) => {
-        if (gesture.current.dragged) event.stopPropagation();
-      }}
-      camera={{
-        far: 140,
-        fov: 32,
-        near: 0.1,
-        position: [...DEFAULT_VIEW.position],
-      }}
-      dpr={[1, MAX_SCENE_DPR]}
-      frameloop={props.reducedMotion ? "demand" : "always"}
-      gl={{
-        alpha: false,
-        antialias: true,
-        powerPreference: "high-performance",
-        stencil: false,
-        toneMapping: THREE.ACESFilmicToneMapping,
-      }}
-      onCreated={({ gl }) => {
-        gl.shadowMap.type = THREE.PCFSoftShadowMap;
-        gl.toneMappingExposure = 1.06;
-      }}
-      onPointerLeave={() => props.onHover(null)}
-      onPointerMissed={() => props.onHover(null)}
-      performance={{ min: 0.55 }}
-      shadows
-    >
-      <CityWorld {...props} />
-    </Canvas>
+    <>
+      {showStats && <output ref={stats} className="scene-stats">Measuring…</output>}
+      <Canvas
+        aria-hidden="true"
+        style={{ cursor: hovered ? "pointer" : "grab" }}
+        onPointerDownCapture={(event) => {
+          if (event.isPrimary) {
+            gesture.current = { x: event.clientX, y: event.clientY, dragged: false };
+          } else {
+            gesture.current.dragged = true;
+          }
+        }}
+        onPointerMoveCapture={(event) => {
+          const start = gesture.current;
+          if (event.buttons && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) {
+            start.dragged = true;
+          }
+        }}
+        onClickCapture={(event) => {
+          if (gesture.current.dragged) event.stopPropagation();
+        }}
+        camera={{
+          far: 140,
+          fov: 32,
+          near: 0.1,
+          position: [...DEFAULT_VIEW.position],
+        }}
+        dpr={dpr}
+        frameloop={idle ? "demand" : "always"}
+        gl={{
+          alpha: false,
+          antialias: true,
+          powerPreference: "high-performance",
+          stencil: false,
+          toneMapping: THREE.ACESFilmicToneMapping,
+        }}
+        onCreated={({ gl }) => {
+          gl.info.autoReset = !showStats;
+          gl.toneMappingExposure = 1.06;
+        }}
+        onPointerLeave={() => props.onHover(null)}
+        onPointerMissed={() => props.onHover(null)}
+        shadows={{ type: THREE.PCFShadowMap }}
+      >
+        <HoverContext.Provider value={hovered}>
+          <CityWorld {...props} />
+        </HoverContext.Provider>
+        <ScenePerformance onResolution={setDpr} idle={idle} stats={stats} />
+      </Canvas>
+    </>
   );
 }

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" font-family="Arial,Helvetica,sans-serif">
+  <rect width="1024" height="1024" fill="#101d29"/>
+  <g id="wings" transform="translate(8 4)">
+    <path d="M74 24H286L266 65H354L328 101H265L248 136H223Q204 176 180 176Q156 176 137 136H112L95 101H32L6 65H94Z" fill="#d51d31" stroke="white" stroke-width="7"/>
+    <path d="M26 80H95M265 80H334" stroke="white" stroke-width="5"/>
+    <text x="180" y="117" font-weight="900" font-size="81" letter-spacing="-6" fill="white" text-anchor="middle">TTC</text>
+  </g>
+  <g transform="translate(384 0)">
+    <path d="M0 180H640" stroke="#ffd048" stroke-width="12"/>
+    <circle cx="83" cy="90" r="61" fill="#ffd048"/>
+    <text x="83" y="123" text-anchor="middle" font-weight="bold" font-size="92">1</text>
+    <text x="168" y="125" fill="white" font-weight="bold" font-size="106">College</text>
+  </g>
+  <g transform="translate(0 200)">
+    <rect width="1024" height="208" fill="#102332"/>
+    <text x="518" y="135" font-size="148" letter-spacing="54" font-weight="300" fill="#ffedcf" text-anchor="middle">AURA</text>
+    <text x="512" y="185" text-anchor="middle" font-size="32" letter-spacing="14" fill="#9dc3d4">AT COLLEGE PARK</text>
+  </g>
+  <g transform="translate(0 420)">
+    <rect width="400" height="600" fill="#e9e9e3"/>
+    <path d="M0 40H400" stroke="#122034" stroke-width="80"/>
+    <text x="20" y="56" font-size="44" fill="white" font-weight="bold">Subway map</text>
+    <g stroke-width="17" fill="none">
+      <path d="M74 114V437Q74 560 189 560T304 437V108" stroke="#f0b620"/>
+      <path d="M16 358H383" stroke="#24956b"/>
+      <path d="M304 185H391" stroke="#a64296"/>
+    </g>
+    <g fill="white" stroke="#182a35" stroke-width="5">
+      <circle cx="74" cy="358" r="15"/><circle cx="304" cy="358" r="15"/>
+      <circle cx="304" cy="185" r="15"/><circle cx="189" cy="560" r="15"/>
+    </g>
+    <path stroke="#697682" stroke-width="6" stroke-dasharray="5 16" d="M134 130V329M134 389V480M251 130V329M251 389V480"/>
+    <circle cx="304" cy="409" r="22" fill="#cc2638" stroke="#fff" stroke-width="5"/>
+  </g>
+  <g transform="translate(416 419)">
+    <rect width="608" height="158" fill="#173144"/>
+    <text x="304" y="98" font-size="60" fill="white" text-anchor="middle" letter-spacing="3">COLLEGE PARK</text>
+    <path d="M16 131H592" stroke="#e3b774" stroke-width="4"/>
+  </g>
+  <g transform="translate(416 600)">
+    <path d="M30 61h69M65 28l34 33-34 33" fill="none" stroke="white" stroke-width="12"/>
+    <text x="130" y="85" font-size="64" font-weight="bold" fill="white">Trains</text>
+    <path d="M0 117H608" stroke="#ffd048" stroke-width="10"/>
+  </g>
+  <g transform="translate(416 750)">
+    <rect width="608" height="270" fill="#e3dac5"/>
+    <text x="304" y="172" fill="#191d23" font-weight="bold" font-size="96" text-anchor="middle" letter-spacing="4">COLLEGE</text>
+  </g>
+</svg>

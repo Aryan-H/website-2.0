@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" font-weight="bold" fill="#fff6de">
+  <path fill="#10405a" d="M0 0h1024v1024H0z"/>
+  <path fill="#6ad3e7" d="M35 99h114l-21 18H53zm13-10 51-71v71zm60-49 32 49h-32z"/>
+  <text x="580" y="99" font-size="85" letter-spacing="5">Harbourfront</text>
+  <path fill="#157889" d="M0 128h1024v128H0z"/>
+  <text x="512" y="222" font-size="81" letter-spacing="13">MARINA</text>
+  <g font-size="179">
+    <text x="128" y="450">A</text><text x="384" y="450">B</text><text x="640" y="450">C</text>
+  </g>
+  <path fill="#df3e34" d="M768 256h256v256H768z"/>
+  <path fill="#fff" d="M896 292l15 32 18-9-9 58 24-26 6 14 27-7-9 27 10 5-48 39 5 12-34-5v39h-10v-39l-34 5 5-12-48-39 10-5-9-27 27 7 6-14 24 26-9-58 18 9z"/>
+  <path fill="#24869c" d="M0 512h1024v512H0z"/>
+  <path fill="#ece4c6" d="M0 512h1024v96L639 742l-42-35-147 67-30-61L0 886Z"/>
+  <path fill="#73b890" d="M80 973l147-53 133 18 203-46 88-22 149-76 157 8-129 49-81 66-300 67z"/>
+  <path fill="none" stroke="#ffdf80" stroke-width="14" stroke-dasharray="26 18" d="M510 752Q524 862 710 887"/>
+  <circle fill="#d43937" cx="506" cy="741" r="31"/>
+</svg>

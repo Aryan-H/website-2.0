@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import StaticBatch from "./StaticBatch";
 
 type Point2 = readonly [number, number];
 type Point3 = readonly [number, number, number];
@@ -43,11 +44,10 @@ const COASTLINE_OUTSET = 3.8;
 const RAIL_DISTRICT_COAST_EXPANSION = 0.72;
 const COASTAL_ROAD_OFFSET = -2.62;
 const COASTAL_ROAD_WIDTH = 1.68;
-const JUNCTION_HALF_WIDTH = 0.82;
 const RAIL_DISTRICT_MIN_X = 5;
 const RAIL_DISTRICT_MAX_X = 36;
 const RAIL_DISTRICT_INLAND_Z = 1.68;
-const WATERFRONT_JUNCTION_X = WATERFRONT_STREET_X.filter(
+export const WATERFRONT_JUNCTION_X = WATERFRONT_STREET_X.filter(
   (x) => x !== CN_ROGERS_DIVIDER_X && x < RAIL_DISTRICT_MIN_X,
 );
 
@@ -91,6 +91,19 @@ export function shorelineZAtX(x: number): number {
   );
 }
 
+// Intersect the normal-offset boulevard with a north/south street at world x.
+// Invert the offset in x so curbs, paint and traffic use the same cross-section.
+export function boulevardZ(x: number, lateral = 0) {
+  const offset = COASTAL_ROAD_OFFSET + lateral;
+  let u = x;
+  let slope = 0;
+  for (let step = 0; step < 3; step++) {
+    slope = (shorelineZAtX(u + 0.08) - shorelineZAtX(u - 0.08)) / 0.16;
+    u = x + offset * slope / Math.hypot(1, slope);
+  }
+  return shorelineZAtX(u) + offset / Math.hypot(1, slope);
+}
+
 const SHORE_POINTS: Point2[] = Array.from({ length: 73 }, (_, index) => {
   const x = -36 + index;
   return [x, shorelineZAtX(x)];
@@ -101,13 +114,6 @@ const materials = {
     color: "#0b1217",
     metalness: 0.08,
     roughness: 0.94,
-  }),
-  road: new THREE.MeshPhysicalMaterial({
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.5,
-    color: "#060b10",
-    metalness: 0.04,
-    roughness: 0.55,
   }),
   concrete: new THREE.MeshStandardMaterial({
     color: "#5d6568",
@@ -139,16 +145,6 @@ const materials = {
     metalness: 0.4,
     roughness: 0.58,
     side: THREE.DoubleSide,
-  }),
-  whiteMarking: new THREE.MeshStandardMaterial({
-    color: "#aeb7b8",
-    metalness: 0.04,
-    roughness: 0.7,
-  }),
-  yellowMarking: new THREE.MeshStandardMaterial({
-    color: "#c8a642",
-    metalness: 0.05,
-    roughness: 0.68,
   }),
   steel: new THREE.MeshStandardMaterial({
     color: "#293840",
@@ -269,8 +265,6 @@ function createRibbonGeometry(
   offset: number,
   width: number,
   segments = 144,
-  cutoutXs: readonly number[] = [],
-  cutoutHalfWidth = 0,
 ) {
   const vertices: number[] = [];
   const indices: number[] = [];
@@ -289,29 +283,7 @@ function createRibbonGeometry(
 
     if (index < segments) {
       const current = index * 2;
-      const middleT = (index + 0.5) / segments;
-      const middlePoint = curve.getPointAt(middleT);
-      const middleTangent = curve.getTangentAt(middleT).normalize();
-      const middleNormal = new THREE.Vector3(
-        -middleTangent.z,
-        0,
-        middleTangent.x,
-      );
-      middlePoint.addScaledVector(middleNormal, offset);
-      const cutOut = cutoutXs.some(
-        (streetX) => Math.abs(middlePoint.x - streetX) < cutoutHalfWidth,
-      );
-
-      if (!cutOut) {
-        indices.push(
-          current,
-          current + 1,
-          current + 2,
-          current + 1,
-          current + 3,
-          current + 2,
-        );
-      }
+      indices.push(current, current + 1, current + 2, current + 1, current + 3, current + 2);
     }
   }
 
@@ -392,11 +364,36 @@ function BoxInstances({
   );
 }
 
+// Displace vertices and derive the surface normal from the same three waves.
+// The water grid stays on the GPU; only one time uniform changes per frame.
+function waveShader(time: THREE.Uniform<number>): THREE.Material["onBeforeCompile"] {
+  return (shader) => {
+    shader.uniforms.waveTime = time;
+    shader.vertexShader = "uniform float waveTime;\n" + shader.vertexShader
+      .replace("#include <beginnormal_vertex>", `
+        #include <beginnormal_vertex>
+        vec3 phases = vec3(position.x * 0.31, position.y * 0.47, (position.x + position.y) * 0.16)
+          + waveTime * vec3(0.55, -0.38, 0.24);
+        vec3 amplitudes = vec3(0.038, 0.025, 0.018);
+        vec3 slope = amplitudes * cos(phases) * vec3(0.31, 0.47, 0.16);
+        objectNormal = normalize(vec3(-slope.x - slope.z, -slope.y - slope.z, 1.0));
+      `)
+      .replace("#include <begin_vertex>", `
+        #include <begin_vertex>
+        transformed.z += dot(sin(phases), amplitudes);
+      `);
+  };
+}
+
 function AnimatedWater({ reducedMotion }: { reducedMotion: boolean }) {
-  const geometry = useRef<THREE.PlaneGeometry>(null);
+  const waves = useMemo(() => {
+    const time = new THREE.Uniform(0.7);
+    return {
+      compile: waveShader(time),
+      update(seconds: number) { time.value = seconds; },
+    };
+  }, []);
   const shimmer = useRef<THREE.Group>(null);
-  const frame = useRef(0);
-  const initialized = useRef(false);
   const shimmerLines = useMemo(
     () =>
       Array.from({ length: 36 }, (_, index) => ({
@@ -409,36 +406,19 @@ function AnimatedWater({ reducedMotion }: { reducedMotion: boolean }) {
   );
 
   useFrame(({ clock }) => {
-    if (!geometry.current) return;
-    if (reducedMotion && initialized.current) return;
-    frame.current += 1;
-    if (!reducedMotion && frame.current % 2 !== 0) return;
-
-    const elapsed = reducedMotion ? 0.7 : clock.getElapsedTime();
-    const position = geometry.current.attributes.position as THREE.BufferAttribute;
-    for (let index = 0; index < position.count; index += 1) {
-      const x = position.getX(index);
-      const y = position.getY(index);
-      const height =
-        Math.sin(x * 0.31 + elapsed * 0.55) * 0.038 +
-        Math.sin(y * 0.47 - elapsed * 0.38) * 0.025 +
-        Math.sin((x + y) * 0.16 + elapsed * 0.24) * 0.018;
-      position.setZ(index, height);
-    }
-    position.needsUpdate = true;
-    if (frame.current % 6 === 0 || reducedMotion) geometry.current.computeVertexNormals();
+    waves.update(reducedMotion ? 0.7 : clock.elapsedTime);
     if (shimmer.current && !reducedMotion) {
-      shimmer.current.position.x = Math.sin(elapsed * 0.16) * 0.42;
-      shimmer.current.position.z = Math.cos(elapsed * 0.12) * 0.18;
+      shimmer.current.position.x = Math.sin(clock.elapsedTime * 0.16) * 0.42;
+      shimmer.current.position.z = Math.cos(clock.elapsedTime * 0.12) * 0.18;
     }
-    initialized.current = true;
   });
 
   return (
     <group>
       <mesh position={[0, -0.22, -1]} rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry ref={geometry} args={[78, 56, 72, 46]} />
+        <planeGeometry args={[78, 56, 72, 46]} />
         <meshPhysicalMaterial
+          onBeforeCompile={waves.compile}
           clearcoat={1}
           clearcoatRoughness={0.1}
           color="#031726"
@@ -509,7 +489,7 @@ function PromenadeTree({ placement }: { placement: Placement }) {
   );
 }
 
-function QuayLamp({ placement, bright }: { placement: Placement; bright: boolean }) {
+function QuayLamp({ placement }: { placement: Placement }) {
   return (
     <group position={placement.position} rotation-y={placement.rotationY}>
       <mesh material={materials.steel} position={[0, 0.72, 0]} castShadow>
@@ -521,9 +501,6 @@ function QuayLamp({ placement, bright }: { placement: Placement; bright: boolean
       <mesh material={materials.warmLight} position={[0.27, 1.37, 0]}>
         <sphereGeometry args={[0.065, 10, 8]} />
       </mesh>
-      {bright ? (
-        <pointLight color="#ffb666" distance={4.2} decay={2.2} intensity={0.55} position={[0.27, 1.34, 0]} />
-      ) : null}
     </group>
   );
 }
@@ -559,26 +536,31 @@ function Bench({ placement, flip }: { placement: Placement; flip: boolean }) {
   );
 }
 
+// The pavilion has its own lights, seats and moorings on this stretch.
+function outsideMarina({ position }: Placement) {
+  return Math.abs(position[0] - 6) > 3.56;
+}
+
 function PromenadeDetails({ curve }: { curve: THREE.CatmullRomCurve3 }) {
   const lamps = useMemo(
     () =>
       Array.from({ length: 15 }, (_, index) =>
         samplePlacement(curve, 0.025 + index * 0.068, -0.48, 0.095),
-      ),
+      ).filter(outsideMarina),
     [curve],
   );
   const trees = useMemo(
     () =>
       Array.from({ length: 10 }, (_, index) =>
         samplePlacement(curve, 0.065 + index * 0.098, -1.26, 0.09),
-      ),
+      ).filter(outsideMarina),
     [curve],
   );
   const benches = useMemo(
     () =>
       Array.from({ length: 8 }, (_, index) =>
         samplePlacement(curve, 0.1 + index * 0.115, -0.78, 0.1),
-      ),
+      ).filter(outsideMarina),
     [curve],
   );
   const paverJoints = useMemo<BoxInstance[]>(
@@ -594,7 +576,7 @@ function PromenadeDetails({ curve }: { curve: THREE.CatmullRomCurve3 }) {
     <group>
       <BoxInstances items={paverJoints} material={materials.concrete} />
       {lamps.map((placement, index) => (
-        <QuayLamp key={index} bright={index % 5 === 2} placement={placement} />
+        <QuayLamp key={index} placement={placement} />
       ))}
       {trees.map((placement, index) => (
         <PromenadeTree key={index} placement={placement} />
@@ -602,219 +584,6 @@ function PromenadeDetails({ curve }: { curve: THREE.CatmullRomCurve3 }) {
       {benches.map((placement, index) => (
         <Bench key={index} flip={index % 2 === 1} placement={placement} />
       ))}
-    </group>
-  );
-}
-
-function RoadDetails({ curve }: { curve: THREE.CatmullRomCurve3 }) {
-  const laneDashes = useMemo<BoxInstance[]>(
-    () =>
-      Array.from({ length: 50 }, (_, index) => {
-        const placement = samplePlacement(
-          curve,
-          0.012 + index * 0.02,
-          COASTAL_ROAD_OFFSET,
-          0.09,
-        );
-        return { ...placement, scale: [0.58, 0.018, 0.052] };
-      }).filter((_, index) => index % 2 === 0),
-    [curve],
-  );
-
-  return (
-    <BoxInstances items={laneDashes} material={materials.yellowMarking} />
-  );
-}
-
-function WaterfrontJunctions() {
-  const junctions = useMemo(
-    () =>
-      WATERFRONT_JUNCTION_X.map((x) => {
-        const shoreline = shorelineZAtX(x);
-        const start = shoreline - COASTAL_ROAD_SETBACK - 0.08;
-        const end = shoreline + COASTAL_ROAD_OFFSET + COASTAL_ROAD_WIDTH / 2 + 0.06;
-        const length = end - start;
-        const gridSurface = 0.0675;
-        const coastalSurface = 0.046;
-        const connectorThickness = 0.022;
-        const slope = Math.atan2(gridSurface - coastalSurface, length);
-        const boulevardInlandEdge =
-          shoreline + COASTAL_ROAD_OFFSET - COASTAL_ROAD_WIDTH / 2;
-        return {
-          x,
-          start,
-          end,
-          center: (start + end) / 2,
-          length,
-          slope,
-          surfaceCenterY:
-            (gridSurface + coastalSurface) / 2 -
-            (Math.cos(slope) * connectorThickness) / 2,
-          connectorThickness,
-          boulevardInlandEdge,
-        };
-      }),
-    [],
-  );
-
-  return (
-    <group>
-      {junctions.map((junction) => (
-        <group key={junction.x}>
-          <mesh
-            material={materials.road}
-            position={[junction.x, junction.surfaceCenterY, junction.center]}
-            rotation-x={junction.slope}
-            receiveShadow
-          >
-            <boxGeometry
-              args={[1.36, junction.connectorThickness, junction.length]}
-            />
-          </mesh>
-          <mesh
-            material={materials.yellowMarking}
-            position={[
-              junction.x,
-              0.073,
-              (junction.start + junction.boulevardInlandEdge) / 2,
-            ]}
-          >
-            <boxGeometry
-              args={[0.038, 0.012, junction.boulevardInlandEdge - junction.start]}
-            />
-          </mesh>
-          {Array.from({ length: 6 }, (_, stripe) => stripe).map((stripe) => (
-            <mesh
-              key={stripe}
-              material={materials.whiteMarking}
-              position={[
-                junction.x,
-                0.064,
-                junction.boulevardInlandEdge - 0.47 + stripe * 0.14,
-              ]}
-            >
-              <boxGeometry args={[1.08, 0.012, 0.065]} />
-            </mesh>
-          ))}
-          {[-0.7, 0.7].map((offsetX) => (
-            <mesh
-              key={offsetX}
-              material={materials.curb}
-              position={[
-                junction.x + offsetX,
-                0.075,
-                (junction.start + junction.boulevardInlandEdge) / 2,
-              ]}
-            >
-              <boxGeometry
-                args={[0.08, 0.075, junction.boulevardInlandEdge - junction.start]}
-              />
-            </mesh>
-          ))}
-        </group>
-      ))}
-    </group>
-  );
-}
-
-type WaterfrontVehicle = {
-  direction: 1 | -1;
-  laneOffset: number;
-  phase: number;
-  speed: number;
-};
-
-function WaterfrontTrafficBatch({
-  color,
-  curve,
-  reducedMotion,
-  vehicles,
-}: {
-  color: string;
-  curve: THREE.CatmullRomCurve3;
-  reducedMotion: boolean;
-  vehicles: WaterfrontVehicle[];
-}) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const helper = useMemo(() => new THREE.Object3D(), []);
-  const point = useMemo(() => new THREE.Vector3(), []);
-  const tangent = useMemo(() => new THREE.Vector3(), []);
-  const normal = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame(({ clock }) => {
-    if (!mesh.current) return;
-    const elapsed = reducedMotion ? 0 : clock.getElapsedTime();
-
-    vehicles.forEach((vehicle, index) => {
-      const rawProgress = (vehicle.phase + elapsed * vehicle.speed) % 1;
-      const progress = vehicle.direction === 1 ? rawProgress : 1 - rawProgress;
-      curve.getPointAt(progress, point);
-      curve.getTangentAt(progress, tangent).normalize();
-      normal.set(-tangent.z, 0, tangent.x);
-      point.addScaledVector(normal, vehicle.laneOffset);
-      helper.position.set(point.x, 0.115, point.z);
-      helper.rotation.set(
-        0,
-        Math.atan2(
-          tangent.x * vehicle.direction,
-          tangent.z * vehicle.direction,
-        ),
-        0,
-      );
-      helper.scale.set(0.08, 0.045, 0.28);
-      helper.updateMatrix();
-      mesh.current?.setMatrixAt(index, helper.matrix);
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh
-      ref={mesh}
-      args={[undefined, undefined, vehicles.length]}
-      frustumCulled={false}
-    >
-      <boxGeometry />
-      <meshBasicMaterial color={color} toneMapped={false} />
-    </instancedMesh>
-  );
-}
-
-function WaterfrontTraffic({
-  curve,
-  reducedMotion,
-}: {
-  curve: THREE.CatmullRomCurve3;
-  reducedMotion: boolean;
-}) {
-  const vehicles = useMemo<WaterfrontVehicle[]>(
-    () =>
-      Array.from({ length: 18 }, (_, index) => {
-        const direction = index % 2 === 0 ? 1 : -1;
-        return {
-          direction,
-          laneOffset: COASTAL_ROAD_OFFSET + (direction === 1 ? -0.28 : 0.28),
-          phase: (index * 0.137) % 1,
-          speed: 0.011 + (index % 5) * 0.0015,
-        };
-      }),
-    [],
-  );
-
-  return (
-    <group>
-      <WaterfrontTrafficBatch
-        color="#d8f4ff"
-        curve={curve}
-        reducedMotion={reducedMotion}
-        vehicles={vehicles.filter((_, index) => index % 3 !== 0)}
-      />
-      <WaterfrontTrafficBatch
-        color="#ff705f"
-        curve={curve}
-        reducedMotion={reducedMotion}
-        vehicles={vehicles.filter((_, index) => index % 3 === 0)}
-      />
     </group>
   );
 }
@@ -875,7 +644,7 @@ function Boat({
 
   useFrame(({ clock }) => {
     if (!group.current || reducedMotion) return;
-    const elapsed = clock.getElapsedTime();
+    const elapsed = clock.elapsedTime;
     group.current.position.y = -0.1 + Math.sin(elapsed * 0.72 + phase) * 0.025;
     group.current.rotation.z = Math.sin(elapsed * 0.54 + phase) * 0.012;
   });
@@ -928,7 +697,7 @@ function CoastalStructures({ curve }: { curve: THREE.CatmullRomCurve3 }) {
     () =>
       Array.from({ length: 26 }, (_, index) =>
         samplePlacement(curve, 0.012 + index * 0.039, -0.02, 0.2),
-      ),
+      ).filter(outsideMarina),
     [curve],
   );
 
@@ -961,10 +730,6 @@ export default function CoastalGround({ reducedMotion }: { reducedMotion: boolea
       ]),
     [],
   );
-  const road = useMemo(
-    () => createRibbonGeometry(curve, COASTAL_ROAD_OFFSET, COASTAL_ROAD_WIDTH),
-    [curve],
-  );
   const railParcel = useMemo(
     () =>
       createPolygonGeometry([
@@ -981,32 +746,8 @@ export default function CoastalGround({ reducedMotion }: { reducedMotion: boolea
       ]),
     [],
   );
-  const inlandSidewalk = useMemo(
-    () =>
-      createRibbonGeometry(
-        curve,
-        -3.82,
-        0.78,
-        144,
-        WATERFRONT_JUNCTION_X,
-        JUNCTION_HALF_WIDTH,
-      ),
-    [curve],
-  );
   const promenade = useMemo(
     () => createRibbonGeometry(curve, -0.98, 1.55),
-    [curve],
-  );
-  const curbInland = useMemo(
-    () =>
-      createRibbonGeometry(
-        curve,
-        -3.48,
-        0.12,
-        144,
-        WATERFRONT_JUNCTION_X,
-        JUNCTION_HALF_WIDTH,
-      ),
     [curve],
   );
   const curbShore = useMemo(
@@ -1027,29 +768,20 @@ export default function CoastalGround({ reducedMotion }: { reducedMotion: boolea
         position={[0, 0.018, 0]}
         receiveShadow
       />
-      <mesh geometry={road} material={materials.road} position={[0, 0.045, 0]} receiveShadow />
-      <mesh
-        geometry={inlandSidewalk}
-        material={materials.concrete}
-        position={[0, 0.075, 0]}
-        receiveShadow
-      />
       <mesh
         geometry={promenade}
         material={materials.promenade}
         position={[0, 0.082, 0]}
         receiveShadow
       />
-      <mesh geometry={curbInland} material={materials.curb} position={[0, 0.11, 0]} castShadow />
       <mesh geometry={curbShore} material={materials.curb} position={[0, 0.11, 0]} castShadow />
       <mesh geometry={quayCap} material={materials.quay} position={[0, 0.14, 0]} castShadow />
       <mesh geometry={seawall} material={materials.seawall} receiveShadow />
 
-      <RoadDetails curve={curve} />
-      <WaterfrontJunctions />
-      <WaterfrontTraffic curve={curve} reducedMotion={reducedMotion} />
-      <PromenadeDetails curve={curve} />
-      <CoastalStructures curve={curve} />
+      <StaticBatch>
+        <PromenadeDetails curve={curve} />
+        <CoastalStructures curve={curve} />
+      </StaticBatch>
 
       <Boat position={[8.2, 13.9]} rotation={-0.16} scale={0.78} phase={0.4} sail reducedMotion={reducedMotion} />
       <Boat position={[13.4, 13.2]} rotation={0.12} scale={0.66} phase={1.5} sail={false} reducedMotion={reducedMotion} />

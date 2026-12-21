@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 1024 1024" font-family="Arial, Helvetica, sans-serif" font-weight="bold" text-anchor="middle">
+  <path fill="#202434" d="M0 0h1024v1024H0z"/>
+  <!-- Painted storefront fascias -->
+  <path fill="#832d43" d="M0 0h512v96H0z"/>
+  <path d="M12 12h488v72H12z" fill="none" stroke="#efb984" stroke-width="4"/>
+  <text x="256" y="65" fill="#ffe7b7" font-size="52" font-family="Georgia,serif" letter-spacing="3">SECOND SPIN</text>
+  <path fill="#104a49" d="M0 96h512v96H0z"/>
+  <circle cx="61" cy="144" r="39" fill="#0c192a" stroke="#5fb2ac" stroke-width="3"/>
+  <circle cx="61" cy="144" r="16" fill="#f9754b"/>
+  <text x="301" y="161" font-size="51" fill="#ffe7bf">SIDE B RECORDS</text>
+  <path fill="#ffd48f" d="M0 192h512v96H0z"/>
+  <text x="256" y="259" fill="#752f2e" font-family="Georgia,serif" font-style="italic" font-size="60">Butter &amp; Rye</text>
+  <path fill="#5f3046" d="M0 288h512v96H0z"/>
+  <text x="256" y="352" fill="#f6c3b3" font-size="53" letter-spacing="3">SLOW COFFEE</text>
+  <path fill="#143953" d="M0 384h512v96H0z"/>
+  <text x="256" y="449" fill="#bce6f6" font-size="51" letter-spacing="5">PAPER MOON</text>
+  <path fill="#b44530" d="M0 480h512v96H0z"/>
+  <text x="256" y="548" font-size="56" fill="#ffeeaf" letter-spacing="2">SUNNY TACOS</text>
+  <path fill="#175441" stroke="#cce8cd" stroke-width="6" d="M6 582h500v84H6z"/>
+  <text x="256" y="640" fill="#f4f9e2" font-size="43">Kensington Market</text>
+  <!-- A sun, painted hills and a house cat on a Kensington end wall -->
+  <g transform="translate(0 672) scale(.5 1)">
+    <path fill="#443564" d="M0 0h512v352H0z"/>
+    <circle cx="259" cy="158" r="137" fill="#fb7a4c"/>
+    <path d="M10 183 Q85 14 208 136T506 69M-8 176Q80 42 161 108" stroke="#f4c952" stroke-width="21" fill="none"/>
+    <path d="M0 131L132 206 278 165 414 143 512 195V352H0Z" fill="#d34164"/>
+    <path d="M0 300Q95 134 224 239T512 171V352H0" fill="#36a099"/>
+    <path d="M171 347Q130 291 200 223L170 121 232 159 283 159 342 104 332 208Q372 262 299 288L326 352Z" fill="#152337"/>
+    <path d="M195 207q19-16 46 4-18 32-46-4M272 210q26-32 46-12-22 30-46 12" fill="#ffe174"/>
+    <path d="M250 237l17-1-7 10z" fill="#ed929e"/>
+    <path d="M120 261l99-15m-102-6 96-4m90-5 129-16m-131 26 122 7" stroke="#ffe4af" stroke-width="5"/>
+    <path d="M10 322Q45 213 93 242T151 292M355 326Q450 232 505 300" stroke="#ffe975" stroke-width="15" fill="none"/>
+  </g>
+  <!-- Sunset on the taco shop wall -->
+  <g transform="translate(256 672) scale(.5 1)">
+    <path fill="#db5439" d="M0 0h512v352H0z"/>
+    <path fill="#f89149" d="M300 213L0 80V0h36zm0 0L135 0h87zm0 0L293 0h75zm0 0L452 0h60v55zm0 0L512 126v53z"/>
+    <circle cx="300" cy="196" r="99" fill="#ffe982"/>
+    <path fill="#a53048" d="M0 192l94-49 122 97 136-40 82-61 78 37v176H0z"/>
+    <path fill="#572e4f" d="M0 214q123-26 304 61l208-60v137H0z"/>
+    <path d="M136 295V66m0 147q-67 0-67-52v-44m67 49q53 0 53-37v-26" fill="none" stroke="#135149" stroke-linecap="round" stroke-width="33"/>
+    <path fill="#168477" d="M0 319q142-89 318-5l194-35v73H0z"/>
+    <path d="M13 16h486v320H13z" stroke="#ffd88b" stroke-width="7" fill="none"/>
+  </g>
+  <g transform="translate(512 0)" font-family="Arial, PingFang TC, Noto Sans CJK TC, sans-serif">
+    <path fill="#a32128" d="M0 0h512v128H0z"/>
+    <text x="256" y="67" font-size="64" fill="#ffdf92" letter-spacing="16">金龍酒家</text>
+    <text x="256" y="112" fill="#fff2db" font-size="34" letter-spacing="3">GOLDEN DRAGON</text>
+    <path fill="#116154" d="M0 128h512v128H0z"/>
+    <text x="256" y="196" font-size="63" fill="#feeab5" letter-spacing="16">新鮮果菜</text>
+    <text x="256" y="240" fill="white" font-size="32" letter-spacing="2">SPADINA PRODUCE</text>
+    <path fill="#e7a64b" d="M0 256h512v128H0z"/>
+    <text x="256" y="326" font-size="62" fill="#792831" letter-spacing="10">茶 餐 廳</text>
+    <text x="256" y="368" fill="#552632" font-size="34" letter-spacing="3">JADE TEA HOUSE</text>
+    <path fill="#154344" stroke="#e8b45a" stroke-width="7" d="M7 391h498v129H7z"/>
+    <text x="264" y="480" fill="#ffda8a" font-family="Songti TC,serif" font-size="87" letter-spacing="23">唐人街</text>
+    <text x="256" y="511" fill="#ffecc1" font-size="24" letter-spacing="8">CHINATOWN</text>
+    <g transform="translate(0 528)" font-size="87" fill="#fff4bd">
+      <path d="M0 0h128v240H0z" fill="#aa2533"/><text x="64" y="102">點<tspan x="64" dy="102">心</tspan></text>
+      <path d="M128 0h128v240H128z" fill="#00605b"/><text x="192" y="102">茶<tspan x="192" dy="102">樓</tspan></text>
+      <path d="M256 0h128v240H256z" fill="#c4482d"/><text x="320" y="102">麵<tspan x="320" dy="102">館</tspan></text>
+      <path d="M384 0h128v240H384z" fill="#154470"/><text x="448" y="102">果<tspan x="448" dy="102">菜</tspan></text>
+    </g>
+  </g>
+  <path fill="#df2d3e" d="M512 768h256v128H512z"/><path fill="#fff" d="M576 768h128v128H576z"/>
+  <path fill="#d42637" d="M640 778l10 21 12-6-5 36 15-17 3 8 17-4-6 17 6 3-29 25 3 7-24-4 1 21h-6l1-21-24 4 3-7-29-25 6-3-6-17 17 4 3-8 15 17-5-36 12 6z"/>
+  <path d="M768 768h256v128H768z" fill="#125890"/>
+  <path d="M801 776v53l75 30v29h40v-29l75-30v-53l-22 2v41l-68 26h-10l-68-26v-41z" fill="white"/>
+  <path d="M512 896h512v128H512z" fill="#153248"/>
+  <text x="768" y="979" fill="white" font-size="64" letter-spacing="6">CITY HALL</text>
+</svg>

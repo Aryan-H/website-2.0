@@ -29,6 +29,18 @@ a { text-decoration: none; }
 .desktop-site { position: relative; min-height: 100dvh; overflow: hidden; isolation: isolate; background: var(--ink); }
 .scene-layer, .scene-layer > div, .scene-layer canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 .scene-layer { z-index: 0; }
+.scene-stats {
+  position: absolute;
+  z-index: 25;
+  bottom: 18px;
+  left: 18px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: #020b17e6;
+  color: #a3e2ff;
+  font: 11px/1.4 var(--mono);
+  pointer-events: none;
+}
 .scene-layer canvas:active { cursor: grabbing; }
 .scene-grain, .scene-vignette { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .scene-grain { opacity: .09; background: repeating-radial-gradient(circle at 20% 30%, transparent 0, rgba(255,255,255,.08) 1px, transparent 2px, transparent 5px); mix-blend-mode: soft-light; }
