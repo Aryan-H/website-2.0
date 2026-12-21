@@ -85,20 +85,26 @@ function Shrubs({ items }: { items: BoxItem[] }) {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, items.length]} raycast={() => undefined}>
-      <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color="#1d4934" roughness={0.96} vertexColors />
+      <icosahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial color="#ffffff" roughness={0.96} />
     </instancedMesh>
   );
 }
 
 const BLOCK_ZS = [9.75, 3.25, -3.25, -9.75] as const;
-const HOUSE_Z_OFFSETS = [-1.74, -0.58, 0.58, 1.74] as const;
+const LAWNS = { drive: "#417745", picket: "#53844a", cedar: "#467e50", hedge: "#59894a" };
+const GARDENS = [
+  ["picket", "drive", "cedar", "hedge"],
+  ["drive", "hedge", "picket"],
+  ["cedar", "picket", "hedge", "drive"],
+  ["hedge", "cedar", "drive"],
+] as const;
 const BRICK_COLORS = ["#a94d31", "#bd6038", "#963f2c", "#c66c40"] as const;
 const ROOF_COLORS = ["#25292d", "#302b2b", "#20282d", "#342b29"] as const;
 
 function BangladeshFlag() {
   return (
-    <group position={[1.24, 0, BLOCK_ZS[0] + 0.45]}>
+    <group position={[1.24, 0, BLOCK_ZS[0] + 0.76]}>
       <mesh position={[0, 0.76, 0]} raycast={() => undefined}>
         <cylinderGeometry args={[0.025, 0.035, 1.48, 10]} />
         <meshStandardMaterial color="#aeb8bc" metalness={0.78} roughness={0.3} />
@@ -139,17 +145,101 @@ export default function BrickHouseStreet() {
     const houseTrim: BoxItem[] = [];
     const porchLights: BoxItem[] = [];
 
+    // Local +X points from the porches toward the street.
+    const trim = (position: Vec3, scale: Vec3, color: string) =>
+      houseTrim.push({ position, scale, color });
+    const bush = (x: number, y: number, z: number, radius: number, color: string) =>
+      shrubs.push({ position: [x, y, z], scale: [radius, radius * 1.1, radius], color });
+
+    function tree(x: number, z: number, color: string) {
+      trim([x, 0.45, z], [0.085, 0.72, 0.085], "#78503a");
+      bush(x, 0.93, z, 0.35, color);
+      bush(x - 0.12, 1.23, z + 0.06, 0.24, color);
+    }
+
+    function driveway(start: number, z: number, paint?: string) {
+      trim([(start + 2.84) / 2, 0.114, z], [2.84 - start, 0.046, 0.62], "#727478");
+      for (const side of [-1, 1]) {
+        trim([(start + 2.32) / 2, 0.134, z + side * 0.3], [2.32 - start, 0.03, 0.04], "#c4b6a4");
+      }
+      if (!paint) return;
+      const x = start + 0.61;
+      trim([x, 0.28, z], [0.98, 0.2, 0.45], paint);
+      trim([x - 0.05, 0.44, z], [0.56, 0.15, 0.4], "#233e51");
+      trim([x - 0.05, 0.525, z], [0.52, 0.04, 0.41], paint);
+      for (const side of [-1, 1]) {
+        trim([x + side * 0.3, 0.22, z], [0.18, 0.17, 0.49], "#19212a");
+        trim([x + 0.49, 0.32, z + side * 0.15], [0.02, 0.06, 0.11], "#ffdfa1");
+      }
+    }
+
+    function garden(front: number, z: number, door: number, width: number, style: keyof typeof LAWNS) {
+      const side = door > 0 ? -1 : 1;
+      const bed = z + side * (width / 2 - 0.32);
+      const pathStart = front + 0.49;
+      const slab = (2.32 - pathStart) / 4;
+      for (let i = 0; i < 4; i++) {
+        trim([pathStart + (i + 0.5) * slab, 0.126, z + door],
+          [slab - 0.025, 0.04, 0.34], style === "cedar" ? "#be8260" : "#b8b4aa");
+      }
+      if (style === "drive") {
+        driveway(front + 0.52, z + side * (width / 2 - 0.36), width > 1.3 ? (door > 0 ? "#a94338" : "#d1cabb") : undefined);
+        return;
+      }
+
+      const wood = style === "picket" ? "#eee2c9" : "#ae754d";
+      const fenceZ = z + side * (width / 2 - 0.04);
+      const length = width / 2 + Math.abs(door) - 0.28;
+      const middle = fenceZ - side * length / 2;
+      // Stop the front fence at the path, leaving an open gate.
+      if (style === "hedge") {
+        trim([2.12, 0.25, middle], [0.21, 0.29, length], "#45864c");
+        tree(1.48, bed, width > 1.3 ? "#d78140" : "#70a74f");
+      } else {
+        for (const y of [0.2, 0.35]) {
+          trim([2.18, y, middle], [0.045, 0.05, length], wood);
+          trim([(front + 2.18) / 2, y, fenceZ], [2.18 - front, 0.05, 0.04], wood);
+        }
+        for (const x of [front + 0.1, 2.18]) trim([x, 0.28, fenceZ], [0.06, 0.4, 0.06], wood);
+        trim([2.18, 0.28, fenceZ - side * length], [0.065, 0.4, 0.065], wood);
+        if (style === "picket") {
+          for (let i = 1; i < 5; i++) trim([2.18, 0.28, fenceZ - side * length * i / 5], [0.04, 0.36, 0.055], wood);
+        }
+        trim([1.74, 0.16, bed], [0.4, 0.1, 0.34], "#81482e");
+        for (const d of [-0.1, 0, 0.1]) {
+          bush(1.74 + d, 0.24, bed + d, 0.09, d === 0 ? "#f8be49" : "#e36570");
+        }
+      }
+      if (style === "cedar") {
+        trim([2.18, 0.51, fenceZ - side * length], [0.16, 0.12, 0.12], "#ab3940");
+      }
+      bush(front + 0.28, 0.3, z - door, 0.19, "#539155");
+    }
+
     BLOCK_ZS.forEach((blockZ, blockIndex) => {
       lots.push({ position: [0, 0.04, blockZ], scale: [5.68, 0.08, 4.82] });
-      sidewalks.push({ position: [1.62, 0.105, blockZ], scale: [0.58, 0.08, 4.66] });
+      sidewalks.push({ position: [2.47, 0.1, blockZ], scale: [0.34, 0.08, 4.82] });
 
-      HOUSE_Z_OFFSETS.forEach((zOffset, houseIndex) => {
+      const gardens = GARDENS[blockIndex];
+      const width = gardens.length === 3 ? 1.56 : 1.16;
+      gardens.forEach((style, houseIndex) => {
+        const zOffset = (houseIndex - (gardens.length - 1) / 2) * width;
         const variant = (blockIndex + houseIndex) % 4;
-        const height = 1.42 + ((blockIndex * 3 + houseIndex) % 3) * 0.09;
-        const bodyX = -0.28;
+        const height = 1.35 + ((blockIndex * 3 + houseIndex * 5) % 7) * 0.075;
+        const bodyX = blockIndex === 0 ? -0.28 : -0.92 + variant * 0.14;
         const houseZ = blockZ + zOffset;
         const frontX = bodyX + 0.98;
-        const doorOffset = houseIndex % 2 === 0 ? -0.28 : 0.28;
+        const doorOffset = (houseIndex + blockIndex) % 2 === 0 ? -0.28 : 0.28;
+        trim([0, 0.093, houseZ], [5.24, 0.034, width], LAWNS[style]);
+        garden(frontX, houseZ, doorOffset, width, style);
+
+        // Back gardens along the opposite sidewalk.
+        const back = bodyX - 1;
+        trim([(-2.48 + back) / 2, 0.32, houseZ - width / 2],
+          [2.48 + back, 0.46, 0.05], "#955f40");
+        trim([-2.48, 0.3, houseZ], [0.055, 0.42, width], "#ae7956");
+        if (variant % 2) tree((-2.48 + back) / 2, houseZ, variant === 1 ? "#56894d" : "#b55742");
+        else trim([back - 0.22, 0.16, houseZ], [0.45, 0.1, 0.76], "#b18966");
 
         foundations.push({
           position: [bodyX, 0.18, houseZ],
@@ -175,14 +265,21 @@ export default function BrickHouseStreet() {
         };
         (blockIndex === 0 ? waterfrontWhiteBodies : bodies).push(body);
 
-        [-1, 1].forEach((side) => {
-          roofPanels.push({
-            position: [bodyX, height + 0.48, houseZ + side * 0.25],
-            rotation: [side * 0.52, 0, 0],
-            scale: [2.16, 0.09, 0.66],
-            color: ROOF_COLORS[variant],
-          });
-        });
+        const flat = blockIndex !== 0 && (variant === 2 || (blockIndex === 2 && variant === 3));
+        if (flat) {
+          roofPanels.push({ position: [bodyX, height + 0.33, houseZ], scale: [2.04, 0.1, 1.13], color: "#41474b" });
+          trim([frontX, height + 0.42, houseZ], [0.14, 0.14, 1.14], "#c4ad90");
+          trim([bodyX + 0.24, height + 0.45, houseZ], [0.4, 0.13, 0.42], "#687882");
+        } else {
+          for (const side of [-1, 1]) {
+            roofPanels.push({
+              position: [bodyX, height + 0.48, houseZ + side * 0.25],
+              rotation: [side * 0.52, 0, 0],
+              scale: [2.16, 0.09, 0.66],
+              color: ROOF_COLORS[variant],
+            });
+          }
+        }
 
         chimneys.push({
           position: [bodyX - 0.48, height + 0.63, houseZ - 0.3],
@@ -208,12 +305,12 @@ export default function BrickHouseStreet() {
                   ? "#e7c58f"
                   : "#557f94",
             });
-            if (blockIndex === 0) {
+            if (blockIndex === 0 || variant !== 3) {
               const z = houseZ + offset;
               houseTrim.push(
-                { position: [0.745, y, z], scale: [0.019, 0.27, 0.019], color: "#eeeae0" },
-                { position: [0.745, y + 0.04, z], scale: [0.019, 0.019, 0.24], color: "#eeeae0" },
-                { position: [0.748, y - 0.15, z], scale: [0.103, 0.036, 0.314], color: "#eeeae0" },
+                { position: [frontX + 0.045, y, z], scale: [0.019, 0.27, 0.019], color: "#eeeae0" },
+                { position: [frontX + 0.045, y + 0.04, z], scale: [0.019, 0.019, 0.24], color: "#eeeae0" },
+                { position: [frontX + 0.048, y - 0.15, z], scale: [0.103, 0.036, 0.314], color: "#eeeae0" },
               );
             }
             lintels.push({
@@ -231,9 +328,7 @@ export default function BrickHouseStreet() {
               ? variant % 2
                 ? "#202c35"
                 : "#31566b"
-              : variant % 2
-                ? "#183b4d"
-                : "#254f5e",
+              : ["#21746d", "#953b32", "#294464", "#cb893e"][variant],
         });
         lintels.push({
           position: [frontX + 0.045, 0.9, houseZ + doorOffset],
@@ -272,19 +367,37 @@ export default function BrickHouseStreet() {
             trim([0.744, height + 0.123 + dy, houseZ], [0.025, 0.017, 0.192]);
           }
 
-          // Keep the shared walls plain and carry the windows around both ends.
-          if (houseIndex === 0 || houseIndex === HOUSE_Z_OFFSETS.length - 1) {
-            const end = houseIndex === 0 ? -1 : 1;
-            const z = houseZ + end * 0.54;
-            for (const x of [-0.82, 0.225]) {
-              for (const y of [0.72, 1.18]) {
-                windows.push({ position: [x, y, z], scale: [0.31, 0.3, 0.037],
-                  color: x < 0 && y > 1 ? "#f3c081" : "#557f94" });
-                trim([x, y, z + end * 0.024], [0.022, 0.3, 0.024]);
-                trim([x, y + 0.04, z + end * 0.024], [0.31, 0.02, 0.024]);
-                trim([x, y - 0.163, z], [0.39, 0.045, 0.124]);
-                trim([x, y + 0.17, z], [0.37, 0.046, 0.086], slate);
-              }
+        } else {
+          const door = houseZ + doorOffset;
+          const wide = variant === 1 || variant === 3;
+          const awning = wide ? houseZ : door;
+          const paint = ["#408078", "#c39b69", "#496174", "#8c4641"][variant];
+          trim([frontX + 0.21, 0.97, awning], [0.52, 0.075, wide ? 1.1 : 0.49], paint);
+          trim([frontX + 0.46, 0.93, awning], [0.04, 0.05, wide ? 1.1 : 0.5], "#e9d6ab");
+          trim([frontX + 0.06, 0.69, door], [0.025, 0.19, 0.18], "#8aa6af");
+          porchLights.push({ position: [frontX + 0.18, 0.896, door], scale: [0.09, 0.08, 0.1] });
+          if (wide) {
+            trim([frontX + 0.21, 0.16, houseZ], [0.41, 0.13, 1.08], "#ae8d73");
+            for (const side of [-1, 1]) trim([frontX + 0.4, 0.56, houseZ + side * 0.48], [0.055, 0.75, 0.055], "#ded1ba");
+          }
+        }
+
+        for (const y of [0.72, 1.18]) {
+          windows.push({ position: [back + 0.025, y, houseZ], scale: [0.034, 0.29, 0.48], color: variant === 1 ? "#efba78" : "#557f94" });
+          trim([back, y - 0.16, houseZ], [0.09, 0.04, 0.55], "#d4c4ad");
+        }
+        // Keep the shared walls plain and carry the windows around both ends.
+        if (houseIndex === 0 || houseIndex === gardens.length - 1) {
+          const end = houseIndex === 0 ? -1 : 1;
+          const z = houseZ + end * 0.54;
+          for (const x of [bodyX - 0.54, bodyX + 0.505]) {
+            for (const y of [0.72, 1.18]) {
+              windows.push({ position: [x, y, z], scale: [0.31, 0.3, 0.037],
+                color: x < bodyX && y > 1 ? "#f3c081" : "#557f94" });
+              trim([x, y, z + end * 0.024], [0.022, 0.3, 0.024], "#dad3c5");
+              trim([x, y + 0.04, z + end * 0.024], [0.31, 0.02, 0.024], "#dad3c5");
+              trim([x, y - 0.163, z], [0.39, 0.045, 0.124], "#dad3c5");
+              trim([x, y + 0.17, z], [0.37, 0.046, 0.086], "#425967");
             }
           }
         }
@@ -306,19 +419,13 @@ export default function BrickHouseStreet() {
 
         steps.push(
           { position: [frontX + 0.21, 0.12, houseZ + doorOffset], scale: [0.36, 0.16, 0.52] },
-          { position: [frontX + 0.45, 0.055, houseZ + doorOffset], scale: [0.2, 0.08, 0.66] },
+          { position: [frontX + 0.45, 0.11, houseZ + doorOffset], scale: [0.2, 0.08, 0.5] },
         );
         [-1, 1].forEach((side) => {
           railings.push({
             position: [frontX + 0.25, 0.31, houseZ + doorOffset + side * 0.27],
             scale: [0.035, 0.39, 0.035],
           });
-        });
-
-        shrubs.push({
-          position: [frontX + 0.28, 0.27, houseZ - doorOffset],
-          scale: [0.22, 0.28, 0.2],
-          color: variant % 2 ? "#24543b" : "#1d4934",
         });
       });
 
@@ -332,9 +439,28 @@ export default function BrickHouseStreet() {
           scale: [5.68, 0.08, 3.2],
         });
         sidewalks.push({
-          position: [1.62, 0.105, coastalHouseZ],
-          scale: [0.58, 0.08, 3.04],
+          position: [2.47, 0.1, coastalHouseZ],
+          scale: [0.34, 0.08, 3.2],
         });
+
+        trim([0, 0.093, coastalHouseZ], [5.24, 0.034, 3.16], "#4b8246");
+        driveway(0.82, coastalHouseZ + 0.82, "#6584a4");
+        trim([1.74, 0.12, coastalHouseZ], [1.16, 0.045, 0.45], "#b8b4aa");
+        trim([2.16, 0.27, coastalHouseZ - 0.91], [0.22, 0.34, 1.23], "#42834d");
+        trim([-2.24, 0.38, coastalHouseZ - 0.38], [0.08, 0.57, 2.26], "#a16b4a");
+        tree(-1.74, coastalHouseZ - 0.84, "#c7663c");
+        tree(1.43, coastalHouseZ - 1.06, "#649b50");
+        trim([1, 1.01, coastalHouseZ], [0.62, 0.09, 0.77], "#456074");
+        porchLights.push({ position: [1, 0.92, coastalHouseZ], scale: [0.12, 0.09, 0.12] });
+        for (const side of [-1, 1]) {
+          trim([1.24, 0.54, coastalHouseZ + side * 0.34], [0.06, 0.87, 0.06], "#e1d5bf");
+          for (const y of [0.78, 1.34]) {
+            const z = coastalHouseZ + side * 1.05;
+            windows.push({ position: [-0.25, y, z], scale: [0.55, 0.33, 0.04], color: "#7295a4" });
+            trim([-0.25, y, z + side * 0.02], [0.03, 0.33, 0.035], "#dfd3bf");
+            trim([-0.25, y - 0.18, z], [0.65, 0.04, 0.11], "#dfd3bf");
+          }
+        }
 
         foundations.push({
           position: [coastalHouseX, 0.19, coastalHouseZ],
@@ -390,7 +516,7 @@ export default function BrickHouseStreet() {
             scale: [0.32, 0.16, 0.62],
           },
           {
-            position: [coastalHouseFrontX + 0.38, 0.055, coastalHouseZ],
+            position: [coastalHouseFrontX + 0.38, 0.115, coastalHouseZ],
             scale: [0.16, 0.08, 0.74],
           },
         );

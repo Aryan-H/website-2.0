@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" fill="#ffedbb">
+ <rect width="1024" height="1024" fill="#193e38"/>
+ <path stroke="#deb569" stroke-width="6" d="M9 12H1015M9 148H1015"/>
+ <text x="512" y="109" font-size="78" textLength="950" lengthAdjust="spacingAndGlyphs">ST. LAWRENCE MARKET</text>
+ <path fill="#632923" d="M0 160H1024V352H0Z"/>
+ <text x="512" y="298" font-size="112" letter-spacing="9">GOODERHAM</text>
+ <circle cx="256" cy="608" r="246" fill="#fbe3ab" stroke="#c08b47" stroke-width="16"/>
+ <g stroke="#293232" stroke-width="15">
+  <path d="M256 390v42m0 352v42M38 608h42m352 0h42M147 419l18 32m182 314 18 32M67 499l32 18m314 182 32 18M67 717l32-18m314-182 32-18M147 797l18-32m182-314 18-32"/>
+  <path d="M171 528l85 80 150-89" stroke-width="23" fill="none"/>
+ </g>
+</svg>

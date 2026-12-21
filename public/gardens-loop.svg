@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g font-family="Arial, sans-serif" font-weight="bold" text-anchor="middle">
+    <path fill="#142532" d="M0 0h1024v160H0z"/>
+    <path fill="#e43b38" d="M0 0h1024v14H0z"/>
+    <text fill="#fff9da" x="512" y="119" font-size="100" letter-spacing="6">ALLAN GARDENS</text>
+    <path fill="#12181a" d="M0 160h1024v140H0z"/>
+    <text fill="#ffbd50" x="512" y="261" font-family="monospace" font-size="98" letter-spacing="4">506 CARLTON</text>
+    <g transform="translate(0 300)">
+      <path fill="#f8ecda" d="M5 27h124L145 6h190l16 21h124l-60 95h-67l-28 50H160l-28-50H65z"/>
+      <path fill="#d82032" d="M22 36h118l14-20h172l14 20h118l-20 29h-81v10h74l-23 35h-68l-27 50H167l-27-50H72L49 75h74V65H42z"/>
+      <text fill="white" x="240" y="119" font-size="112" font-style="italic">TTC</text>
+    </g>
+    <path fill="#f7efdf" d="M0 500h512v512H0z"/>
+    <path fill="#c7272d" d="M0 500h512v95H0z"/>
+    <text fill="white" font-size="63" x="256" y="570">506 Carlton</text>
+    <path stroke="#c3cccb" stroke-width="12" fill="none" d="M30 730h445M30 910h445M112 610v375M250 610v375M408 610v375"/>
+    <path stroke="#d53a31" stroke-width="24" fill="none" d="M36 915h76V735h295v-72h70"/>
+    <g fill="#fff" stroke="#273545" stroke-width="9">
+      <circle cx="112" cy="915" r="17"/><circle cx="112" cy="735" r="17"/>
+      <circle cx="250" cy="735" r="17"/><circle cx="407" cy="735" r="17"/>
+    </g>
+  </g>
+</svg>

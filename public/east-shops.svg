@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" font-family="Arial, Helvetica, sans-serif" text-anchor="middle" font-weight="bold">
+  <path fill="#281e1b" d="M0 0h1024v1024H0z"/>
+  <circle cx="111" cy="102" r="89" fill="#a83323" stroke="#f4e8c8" stroke-width="5"/>
+  <path stroke="#fff2d6" fill="none" stroke-width="9" stroke-linecap="round" d="M73 71Q103 46 139 77Q177 137 63 152Q87 132 73 71ZM110 62Q103 38 138 40M95 86q41-8 25 25l-18 7"/>
+  <text x="610" y="132" font-size="119" fill="#fff3db" letter-spacing="13">CHIPOTLE</text>
+  <path fill="#07529d" d="M0 204h1024v204H0z"/>
+  <ellipse cx="512" cy="306" rx="355" ry="95" fill="#ffcf15"/>
+  <text x="512" y="354" font-family="Georgia,serif" font-size="141" textLength="505" lengthAdjust="spacingAndGlyphs" fill="#074792" stroke="#074792" stroke-width="10">IKEA</text>
+  <path fill="#924138" d="M0 408h1024v204H0z"/>
+  <rect x="13" y="420" width="998" height="180" stroke="#e8ae72" stroke-width="5" fill="none"/>
+  <text x="512" y="552" font-size="111" font-family="Georgia,serif" fill="#ffe2aa" letter-spacing="7">Butter &amp; Rye</text>
+  <path fill="#133d40" d="M0 612h1024v204H0z"/>
+  <text x="512" y="754" font-size="114" fill="#e1cf98" letter-spacing="25">THE ELM</text>
+  <!-- Shop windows, drawn in two adjacent tiles -->
+  <path fill="#e6b375" d="M0 816h512v208H0z"/>
+  <path fill="#ffdf94" d="M70 850h74l22 50H45z"/>
+  <path stroke="#463d31" stroke-width="9" d="M105 900v100m-34 0h68m100-30v35m190-35v35"/>
+  <rect x="215" y="880" width="242" height="99" rx="27" fill="#36797e"/>
+  <path fill="#245262" d="M194 921h46v65h-46zm234 0h48v65h-48z"/>
+  <path fill="#fce4b7" d="M250 892h59v44h-59zm105 0h59v44h-59z"/>
+  <path fill="#b7683e" d="M512 816h512v208H512z"/>
+  <path fill="#422619" d="M525 846h486v53H525zM525 908h486v53H525z"/>
+  <g fill="#fada89">
+    <path d="M550 854h83v29h-83zm112 0h83v29h-83zm110 0h83v29h-83zm110 0h83v29h-83z"/>
+    <text x="768" y="947" font-size="32" letter-spacing="10">ORDER HERE</text>
+  </g>
+  <path fill="#824531" d="M522 976h488v48H522z"/>
+</svg>

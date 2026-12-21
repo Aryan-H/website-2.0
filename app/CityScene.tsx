@@ -38,6 +38,14 @@ import CoastalGround, {
   WATERFRONT_STREET_X,
   shorelineZAtX,
 } from "./three/CoastalGround";
+import GardensLoop, { LOOP_POSITION } from "./three/GardensLoop";
+import BackRowApartments, { overlapsBackRow } from "./three/BackRowApartments";
+import AllanGardens, { GARDENS_POSITION } from "./three/AllanGardens";
+import BerczyPark, { BERCZY_POSITION } from "./three/BerczyPark";
+import MarketCourt, { MARKET_COURT_POSITION } from "./three/MarketCourt";
+import DistilleryDistrict, { DISTILLERY_POSITION } from "./three/DistilleryDistrict";
+import NorthApartments, { TIDELINE_POSITION, YORK_POSITION } from "./three/NorthApartments";
+import EastApartments, { EAST_APARTMENTS_POSITION } from "./three/EastApartments";
 import EatonCentreDetailed from "./three/EatonCentreDetailed";
 import BadmintonCourt from "./three/BadmintonCourt";
 import GlassApartmentDetailed from "./three/GlassApartmentDetailed";
@@ -50,7 +58,7 @@ import ShopifyOfficeDetailed from "./three/ShopifyOfficeDetailed";
 import StaticBatch from "./three/StaticBatch";
 import UofTAthleticCentre from "./three/UofTAthleticCentre";
 import UofTCampusDetailed from "./three/UofTCampusDetailed";
-import UofTGreyBuildings from "./three/UofTGreyBuildings";
+import CampusResidences, { RESIDENCES_POSITION } from "./three/CampusResidences";
 import UnionRailCorridor from "./three/UnionRailCorridor";
 import UnionStationDetailed from "./three/UnionStationDetailed";
 import YongeDundasCineplex from "./three/YongeDundasCineplex";
@@ -145,7 +153,6 @@ const SQUARE_POSITION: Point = [-7, 0, -2.25];
 const CLIMBING_GYM_POSITION: Point = [-15, 0, -8.75];
 const FORMER_CLIMBING_GYM_POSITION: Point = [-15, 0, -15.25];
 const ATHLETIC_CENTRE_POSITION: Point = FORMER_CLIMBING_GYM_POSITION;
-const UOFT_GREY_BUILDINGS_POSITION: Point = [-13.5, 0, -21.77];
 const CLIMBING_GYM_BLOCK_DEPTH = 6.5;
 const UNION_STATION_POSITION: Point = [1.5, 0, 4.9];
 const FORMER_UNION_STATION_POSITION: Point = [1.5, 0, 4.25];
@@ -397,17 +404,13 @@ const CINEPLEX_MIN_X = -1.75;
 const CINEPLEX_MAX_X = 4.75;
 const CINEPLEX_MIN_Z = -4.75;
 const CINEPLEX_MAX_Z = 0.35;
-// All four parcels share the same 8 x 6.5 street grid. Reserve the interior
+// These parcels share the same 8 x 6.5 street grid. Reserve the interior
 // of each block from the same coordinates used to place its model.
-const CUSTOM_BLOCKS = [MCDONALDS_POSITION, CHINATOWN_POSITION, KENSINGTON_POSITION, SQUARE_POSITION];
+const CUSTOM_BLOCKS = [MCDONALDS_POSITION, CHINATOWN_POSITION, KENSINGTON_POSITION, SQUARE_POSITION, EAST_APARTMENTS_POSITION, RESIDENCES_POSITION, MARKET_COURT_POSITION, BERCZY_POSITION];
 const ATHLETIC_CENTRE_MIN_X = -18.35;
 const ATHLETIC_CENTRE_MAX_X = -11.65;
 const ATHLETIC_CENTRE_MIN_Z = -17.85;
 const ATHLETIC_CENTRE_MAX_Z = -12.65;
-const UOFT_GREY_BUILDINGS_MIN_X = -15.2;
-const UOFT_GREY_BUILDINGS_MAX_X = -11.85;
-const UOFT_GREY_BUILDINGS_MIN_Z = -22.75;
-const UOFT_GREY_BUILDINGS_MAX_Z = -20.75;
 const CITY_MIN_X = -35;
 const CITY_MAX_X = 35;
 const CITY_MIN_Z = -22;
@@ -742,6 +745,12 @@ function blocksCineplexBlock(building: Building) {
 }
 
 function overlapsCustomBlock(building: Building) {
+  if (overlapsBackRow(building.x, building.z, building.width, building.depth)) return true;
+  // These lots span the wider nine-unit street grid.
+  for (const [cx, , cz] of [DISTILLERY_POSITION, GARDENS_POSITION, LOOP_POSITION, TIDELINE_POSITION, YORK_POSITION]) {
+    if (Math.abs(building.x - cx) < 3.85 + building.width / 2 &&
+        Math.abs(building.z - cz) < 2.6 + building.depth / 2) return true;
+  }
   return CUSTOM_BLOCKS.some(([x, , z]) =>
     Math.abs(building.x - x) < 3.35 + building.width / 2 &&
     Math.abs(building.z - z) < 2.6 + building.depth / 2,
@@ -756,17 +765,6 @@ function blocksAthleticCentreBlock(building: Building) {
     building.x - halfWidth < ATHLETIC_CENTRE_MAX_X &&
     building.z + halfDepth > ATHLETIC_CENTRE_MIN_Z &&
     building.z - halfDepth < ATHLETIC_CENTRE_MAX_Z
-  );
-}
-
-function blocksUofTGreyBuildingsParcel(building: Building) {
-  const halfWidth = building.width * 0.5;
-  const halfDepth = building.depth * 0.5;
-  return (
-    building.x + halfWidth > UOFT_GREY_BUILDINGS_MIN_X &&
-    building.x - halfWidth < UOFT_GREY_BUILDINGS_MAX_X &&
-    building.z + halfDepth > UOFT_GREY_BUILDINGS_MIN_Z &&
-    building.z - halfDepth < UOFT_GREY_BUILDINGS_MAX_Z
   );
 }
 
@@ -888,7 +886,6 @@ function createCityData(): CityData {
         blocksCineplexBlock(building) ||
         overlapsCustomBlock(building) ||
         blocksAthleticCentreBlock(building) ||
-        blocksUofTGreyBuildingsParcel(building) ||
         blocksEatonCentreExpansion(building)
       ) {
         // Consume the same deterministic window RNG as before so removing the
@@ -1650,8 +1647,24 @@ function Landmarks(props: WorldProps) {
       <group position={ATHLETIC_CENTRE_POSITION}>
         <UofTAthleticCentre />
       </group>
-      <group position={UOFT_GREY_BUILDINGS_POSITION}>
-        <UofTGreyBuildings />
+      <group position={RESIDENCES_POSITION}>
+        <CampusResidences />
+      </group>
+      <NorthApartments />
+      <GardensLoop />
+      <BackRowApartments />
+      <AllanGardens />
+      <group position={EAST_APARTMENTS_POSITION}>
+        <EastApartments />
+      </group>
+      <group position={BERCZY_POSITION}>
+        <BerczyPark />
+      </group>
+      <group position={MARKET_COURT_POSITION}>
+        <MarketCourt />
+      </group>
+      <group position={DISTILLERY_POSITION}>
+        <DistilleryDistrict />
       </group>
       <group position={POPEYES_POSITION}>
         <PopeyesDetailed />

@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import StadiumDock from "./StadiumDock";
 import StaticBatch from "./StaticBatch";
 
 type Point2 = readonly [number, number];
@@ -536,9 +537,12 @@ function Bench({ placement, flip }: { placement: Placement; flip: boolean }) {
   );
 }
 
-// The pavilion has its own lights, seats and moorings on this stretch.
+const stadiumX = -14.7;
+const dockYaw = Math.atan2(shorelineZAtX(stadiumX - 0.5) - shorelineZAtX(stadiumX + 0.5), 1);
+
+// Leave the marina and stadium dock entrances clear of street furniture.
 function outsideMarina({ position }: Placement) {
-  return Math.abs(position[0] - 6) > 3.56;
+  return Math.abs(position[0] - 6) > 3.56 && Math.abs(position[0] - stadiumX) > 0.86;
 }
 
 function PromenadeDetails({ curve }: { curve: THREE.CatmullRomCurve3 }) {
@@ -783,6 +787,9 @@ export default function CoastalGround({ reducedMotion }: { reducedMotion: boolea
         <CoastalStructures curve={curve} />
       </StaticBatch>
 
+      <group position={[stadiumX, 0, shorelineZAtX(stadiumX)]} rotation-y={dockYaw}>
+        <StadiumDock />
+      </group>
       <Boat position={[8.2, 13.9]} rotation={-0.16} scale={0.78} phase={0.4} sail reducedMotion={reducedMotion} />
       <Boat position={[13.4, 13.2]} rotation={0.12} scale={0.66} phase={1.5} sail={false} reducedMotion={reducedMotion} />
       <Boat position={[18.1, 16.2]} rotation={-0.24} scale={0.82} phase={2.4} sail reducedMotion={reducedMotion} />

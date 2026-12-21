@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" fill="#ffeab8">
+  <rect width="1024" height="1024" fill="#193c37"/>
+  <path stroke="#daa45d" stroke-width="6" d="M12 14H1012M12 148H1012"/>
+  <text x="512" y="114" font-size="97" letter-spacing="9">CAFÉ BERCZY</text>
+  <path fill="#1b3444" d="M0 160h1024v252H0z"/>
+  <text x="512" y="322" font-size="117" fill="#faf2da" letter-spacing="7">BERCZY PARK</text>
+</svg>

@@ -6,17 +6,17 @@ import * as THREE from "three";
 type Vec3 = [number, number, number];
 
 const COLORS = {
-  brick: "#563b34",
-  brickDark: "#302725",
-  brickLight: "#795247",
-  mortar: "#332d2b",
+  brick: "#9d4c32",
+  brickDark: "#663227",
+  brickLight: "#bd6741",
+  mortar: "#4b302d",
   concrete: "#74787a",
   concreteDark: "#42484b",
   steel: "#18232a",
-  steelEdge: "#36464e",
+  steelEdge: "#476673",
   glass: "#163c50",
-  glassWarm: "#8c6039",
-  roof: "#263036",
+  glassWarm: "#ce742f",
+  roof: "#234957",
   warm: "#ffc477",
 };
 
@@ -168,7 +168,6 @@ function BrickPanel({
         <meshStandardMaterial
           metalness={0.03}
           roughness={0.92}
-          vertexColors
         />
       </instancedMesh>
     </group>
@@ -233,10 +232,10 @@ function GlazedBay({
           clearcoatRoughness={0.08}
           color={COLORS.glass}
           depthWrite={false}
-          emissive="#0b2330"
+          emissive={facing === "front" ? "#0b2330" : "#107b88"}
           emissiveIntensity={0.48}
           metalness={0.28}
-          opacity={0.42}
+          opacity={facing === "front" ? 0.23 : 0.48}
           roughness={0.12}
           transparent
         />
@@ -289,7 +288,7 @@ function HoldField({ position, width, height, count, seed }: {
   useLayoutEffect(() => {
     if (!mesh.current) return;
     const transform = new THREE.Object3D();
-    const palette = ["#ff7c5c", "#ffbe4f", "#4dc8e8", "#9bd56e", "#c798ff"].map(
+    const palette = ["#ff405b", "#ffbc23", "#19d8ff", "#a5ec40", "#ba69ff"].map(
       (color) => new THREE.Color(color),
     );
 
@@ -314,7 +313,7 @@ function HoldField({ position, width, height, count, seed }: {
       position={position}
     >
       <dodecahedronGeometry args={[1, 0]} />
-      <meshStandardMaterial metalness={0.08} roughness={0.48} vertexColors />
+      <meshBasicMaterial toneMapped={false} />
     </instancedMesh>
   );
 }
@@ -352,7 +351,7 @@ function ClimbingFacet({
       receiveShadow
       rotation={rotation}
     >
-      <meshStandardMaterial color={color} metalness={0.03} roughness={0.88} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} roughness={0.88} />
     </mesh>
   );
 }
@@ -365,7 +364,7 @@ function ClimbingInterior() {
         <meshStandardMaterial color="#272a2b" roughness={0.96} />
       </mesh>
       <ClimbingFacet
-        color="#c4b092"
+        color="#f3cb91"
         points={[
           [-0.74, -1.08],
           [0.45, -1.08],
@@ -377,7 +376,7 @@ function ClimbingInterior() {
         rotation={[0.02, -0.06, -0.025]}
       />
       <ClimbingFacet
-        color="#69787c"
+        color="#178b9b"
         points={[
           [-0.62, -1.1],
           [0.67, -1.1],
@@ -389,7 +388,7 @@ function ClimbingInterior() {
         rotation={[-0.01, 0.07, 0.018]}
       />
       <ClimbingFacet
-        color="#8d5e4b"
+        color="#de5737"
         points={[
           [-0.48, -0.98],
           [0.47, -0.98],
@@ -467,10 +466,10 @@ function SawtoothRoof() {
                 clearcoat={0.82}
                 color="#28566b"
                 depthWrite={false}
-                emissive="#112e3e"
-                emissiveIntensity={0.45}
+                emissive="#20a7b4"
+                emissiveIntensity={0.55}
                 metalness={0.25}
-                opacity={0.62}
+                opacity={0.76}
                 roughness={0.18}
                 transparent
               />
@@ -547,8 +546,8 @@ function Entrance() {
           clearcoatRoughness={0.08}
           color="#17384a"
           depthWrite={false}
-          emissive="#593d29"
-          emissiveIntensity={0.38}
+          emissive={COLORS.glassWarm}
+          emissiveIntensity={0.66}
           metalness={0.3}
           opacity={0.52}
           roughness={0.12}
@@ -573,7 +572,7 @@ function Entrance() {
       ))}
       <mesh castShadow position={[2.02, 2.5, 1.99]} receiveShadow>
         <boxGeometry args={[1.55, 0.12, 0.58]} />
-        <meshStandardMaterial color="#202b31" metalness={0.82} roughness={0.34} />
+        <meshStandardMaterial color="#cb512d" emissive="#df5828" emissiveIntensity={0.32} metalness={0.38} roughness={0.34} />
       </mesh>
       {[-0.58, 0.58].map((x) => (
         <Beam
@@ -787,20 +786,20 @@ function WarehouseShell() {
       {[-2.69, -1.36, 0, 1.36, 2.69].map((x) => (
         <mesh key={x} castShadow position={[x, 1.72, 1.74]} receiveShadow>
           <boxGeometry args={[0.13, 2.78, 0.18]} />
-          <meshStandardMaterial color="#68473d" roughness={0.9} />
+          <meshStandardMaterial color="#a55036" roughness={0.9} />
         </mesh>
       ))}
       {[-1.58, -0.55, 0.52, 1.58].map((z) => (
         <mesh key={z} castShadow position={[2.76, 1.68, z]} receiveShadow>
           <boxGeometry args={[0.18, 2.66, 0.13]} />
-          <meshStandardMaterial color="#62433a" roughness={0.92} />
+          <meshStandardMaterial color="#a55036" roughness={0.92} />
         </mesh>
       ))}
       {[0.47, 2.99, 3.12].map((y, index) => (
         <mesh key={y} castShadow position={[0, y, 1.78 + index * 0.018]} receiveShadow>
           <boxGeometry args={[5.62 + index * 0.08, index === 0 ? 0.18 : 0.1, 0.18]} />
           <meshStandardMaterial
-            color={index === 0 ? "#6b6963" : index === 1 ? "#443633" : "#6f5046"}
+            color={index === 0 ? "#6b6963" : index === 1 ? "#61342a" : "#bf6a42"}
             metalness={index === 0 ? 0.12 : 0.04}
             roughness={index === 0 ? 0.78 : 0.9}
           />
@@ -808,7 +807,7 @@ function WarehouseShell() {
       ))}
       <mesh castShadow position={[2.78, 2.98, 0]} receiveShadow>
         <boxGeometry args={[0.18, 0.12, 3.5]} />
-        <meshStandardMaterial color="#6f5046" roughness={0.9} />
+        <meshStandardMaterial color="#bf6a42" roughness={0.9} />
       </mesh>
 
       <ClimbingInterior />

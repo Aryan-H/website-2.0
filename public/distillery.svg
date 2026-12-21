@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="2048" viewBox="0 0 1024 1024" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+  <defs>
+    <pattern id="paving" width="48" height="24" patternUnits="userSpaceOnUse">
+      <rect width="48" height="24" fill="#473937"/>
+      <path fill="#796052" d="M1 1h22v10H1zM13 13h22v10H13z"/>
+      <path fill="#876b5c" d="M25 1h22v10H25zM0 13h11v10H0zM37 13h11v10H37z"/>
+    </pattern>
+    <pattern id="brick" width="42" height="20" patternUnits="userSpaceOnUse">
+      <rect width="42" height="20" fill="#582f29"/>
+      <path fill="#8d4330" d="M1 1h19v8H1zM12 11h19v8H12z"/>
+      <path fill="#783729" d="M22 1h19v8H22zM0 11h10v8H0zM33 11h9v8h-9z"/>
+    </pattern>
+    <radialGradient id="lamp" cy="25%" r="76%"><stop stop-color="#ffdfa1"/><stop offset="1" stop-color="#ac5430"/></radialGradient>
+    <radialGradient id="pool"><stop stop-color="#ffb34e" stop-opacity=".46"/><stop offset="1" stop-color="#ff9541" stop-opacity="0"/></radialGradient>
+    <g id="bay">
+      <path fill="url(#brick)" d="M0 0h208v292H0z"/>
+      <path d="M22 107C22 0 186 0 186 107" stroke="#bd7050" stroke-width="22" stroke-dasharray="12 2" fill="none"/>
+      <path d="M31 248V106C31 10 177 10 177 106V248Z" stroke="#271f21" stroke-width="12"/>
+      <path d="M31 109h146M31 159h146M31 207h146M79 109v138m50-138v138M104 109V35m0 74L47 61m57 48 57-48" fill="none" stroke="#382525" stroke-width="6"/>
+      <path fill="#c39369" d="M14 253h180v15H14zM90 13h28l-5 28H95z"/>
+    </g>
+  </defs>
+  <path fill="url(#paving)" d="M0 0h1024v512H0z"/>
+  <g fill="url(#pool)">
+    <ellipse cx="343" cy="257" rx="142" ry="84"/>
+    <ellipse cx="674" cy="276" rx="202" ry="107"/>
+    <ellipse cx="502" cy="436" rx="172" ry="105"/>
+  </g>
+  <use xlink:href="#bay" x="0" y="512" fill="url(#lamp)"/>
+  <use xlink:href="#bay" x="208" y="512" fill="#264256"/>
+  <use xlink:href="#bay" x="416" y="512" fill="#d7965d"/>
+  <path fill="#251f21" d="M624 512h400v292H624Z"/>
+  <path fill="#ad5034" d="M636 524h376v268H636Z"/>
+  <path fill="#ffe6b6" d="M650 538h348v240H650Z"/>
+  <path fill="#752c21" d="M660 548h328v220H660Z"/>
+  <g fill="#f5d5a7">
+    <text x="824" y="615" font-size="39" letter-spacing="1">GOODERHAM</text>
+    <text x="824" y="677" font-size="50">&amp; WORTS</text>
+    <text x="824" y="735" font-size="31" letter-spacing="5">TORONTO</text>
+  </g>
+  <path fill="#171d20" d="M0 804h1024v220H0z"/>
+  <path fill="none" stroke="#d49d56" stroke-width="5" d="M7 812h1010v110H7z"/>
+  <text x="512" y="893" fill="#ffe3ab" font-size="72" letter-spacing="6">DISTILLERY DISTRICT</text>
+  <g fill="#ffdda3" font-size="36" letter-spacing="2">
+    <text x="128" y="991">MILL ST.</text>
+    <text x="384" y="991">CAFÉ</text>
+    <text x="640" y="991">GALLERY</text>
+    <text x="896" y="991">BISTRO</text>
+  </g>
+</svg>

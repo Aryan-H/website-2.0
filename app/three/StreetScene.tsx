@@ -5,6 +5,10 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Block, BlockModel, type Point } from "./BlockGeometry";
 import { boulevardZ, WATERFRONT_JUNCTION_X } from "./CoastalGround";
+import { TIDELINE_POSITION, YORK_POSITION } from "./NorthApartments";
+import { EAST_APARTMENTS_POSITION } from "./EastApartments";
+import { GARDENS_POSITION } from "./AllanGardens";
+import { DISTILLERY_POSITION } from "./DistilleryDistrict";
 import { StreetLife, signalPhase, marinaCrossing, type Walk } from "./StreetLife";
 
 type Road = { start: number; end: number; fixed: number; axis: "x" | "z" };
@@ -240,6 +244,28 @@ function layout(roads: Road[]) {
   walks.push({ x: 1.5, z: 7.357, length: 3.36, y: 0.09 }, { x: 1.4, z: 7.19, length: 2.7, y: 0.09 });
   for (let x = -31; x < 33; x += 5) {
     if (Math.abs(x - 6) > 5) walks.push({ x, z: 0, length: 4.5, y: 0.087, quay: true });
+  }
+
+  const [millX, , millZ] = DISTILLERY_POSITION;
+  walks.push(
+    { x: millX + 0.71, z: millZ + 0.609, length: 4.94, y: 0.109 },
+    { x: millX + 0.86, z: millZ + 1.002, length: 4.73, y: 0.109 },
+  );
+
+  const [gardenX, , gardenZ] = GARDENS_POSITION;
+  walks.push(
+    { x: gardenX, z: gardenZ + 2.072, length: 4.01, y: 0.106 },
+    { x: gardenX, z: gardenZ + 1.044, length: 1.437, y: 0.106 },
+  );
+
+  const [shopsX, , shopsZ] = EAST_APARTMENTS_POSITION;
+  walks.push(
+    { x: shopsX, z: shopsZ + 1.356, length: 5.91, y: 0.109 },
+    { x: shopsX + 1.73, z: shopsZ + 0.919, length: 2.375, y: 0.109 },
+  );
+
+  for (const [x, , z] of [TIDELINE_POSITION, YORK_POSITION]) {
+    walks.push({ x, z: z + 1.548, length: 5.93, y: 0.112 });
   }
 
   const glow = pools.build();

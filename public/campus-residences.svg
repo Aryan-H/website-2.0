@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="#fff0d0" font-family="Georgia,serif" text-anchor="middle">
+  <path fill="#102949" d="M0 0h1024v1024H0z"/>
+  <path fill="#263446" d="M0 0h1024v160H0z"/>
+  <path stroke="#eab36b" stroke-width="6" d="M12 14h1000M12 146h1000"/>
+  <text x="512" y="112" font-size="94" letter-spacing="10">RESIDENCE</text>
+  <text x="512" y="275" font-family="Arial,sans-serif" font-weight="bold" font-size="86" letter-spacing="8">STUDENT COMMONS</text>
+  <g transform="translate(0 320)">
+    <path fill="#176292" d="M0 0h256v704H0z"/>
+    <path fill="#e5c588" d="M12 12h232v680H12z"/>
+    <path fill="#142f50" d="M20 20h216v664H20z"/>
+    <path fill="#e4f0fc" d="M52 55h152v95q-2 55-76 84-74-29-76-84z"/>
+    <path fill="#234e79" d="M66 68h124v79q0 43-62 73-62-30-62-73z"/>
+    <path d="M126 195v-30l-41 4 5-13-19-20 16-2-4-24 22 10-4-37 14 9 13-19 13 19 14-9-4 37 22-10-4 24 16 2-19 20 5 13-41-4v30z"/>
+    <text x="128" y="397" font-size="167">U</text>
+    <text x="128" y="482" font-size="91" font-style="italic">of</text>
+    <text x="128" y="641" font-size="160">T</text>
+  </g>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="bold" fill="#fff1cd">
+  <path fill="#16191c" d="M0 0h1024v1024H0z"/>
+  <g fill="none" stroke="#f1f0e9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 94l104-39 38-5 48-24 30 5-18 10-18-2-40 29-38 8-49-4zM144 56l-14-27-31-15m53 44L138 25l-14-12m37 46 23 26 29 2 16 9M138 70l-19 22 23 15-32 4M161 73l-3 18 25 14-12 6"/>
+    <path d="M146 57l-21 21m33-22-15 24m27-26-11 21m23-25-9 20m17-24-4 20"/>
+  </g>
+  <text x="633" y="96" fill="#f9f7ef" font-weight="normal" font-size="93" letter-spacing="9">ARC’TERYX</text>
+  <path fill="#af1426" d="M0 128h1024v128H0z"/>
+  <text x="512" y="228" fill="#fff5e7" font-family="Snell Roundhand,Georgia,serif" font-style="italic" font-size="106">Tim Hortons</text>
+  <path fill="#164831" d="M0 256h1024v128H0z"/>
+  <path fill="#fff" d="M227 363l79-92 36 44 24-31 74 79z"/>
+  <path fill="#164831" d="M272 333l34-42 35 45-34-21zM346 346l21-41 33 40-32-21z"/>
+  <text x="624" y="364" font-size="119" letter-spacing="9" fill="white">MEC</text>
+  <path fill="#e6d8b4" d="M0 384h1024v128H0z"/>
+  <text x="533" y="477" font-size="84" letter-spacing="16" fill="#243932" font-family="Georgia,serif" font-weight="normal">ICHA TEA</text>
+  <path fill="#9e3f34" d="M111 403h76v89h-76z"/>
+  <path d="M124 416h49v63h-49zM148 417v62m-24-33h49" fill="none" stroke="#f1d8ae" stroke-width="5"/>
+  <path fill="#142747" d="M0 512h1024v128H0z"/>
+  <text x="512" y="601" font-family="Georgia,serif" font-size="114" fill="white" font-weight="normal" letter-spacing="4">indigo</text>
+  <path fill="#17512c" d="M0 640h1024v128H0z"/>
+  <ellipse cx="512" cy="704" rx="377" ry="60" fill="#a52123" stroke="#ffc84d" stroke-width="6"/>
+  <text x="512" y="736" font-family="Georgia,serif" font-size="89" font-style="italic" fill="#ffdf69" letter-spacing="3">FARM BOY</text>
+  <g transform="translate(128 896)">
+    <circle r="122" fill="#30291d" stroke="#daa85d" stroke-width="8"/>
+    <circle r="105" fill="#ffdc95"/>
+    <circle r="94" stroke="#5a452b" stroke-width="14" stroke-dasharray="5 44.22" fill="none"/>
+    <path d="M-43-31L0 0 61-44" fill="none" stroke="#241e1b" stroke-width="10" stroke-linecap="round"/>
+    <circle r="11" fill="#4f281c"/>
+  </g>
+  <defs>
+    <pattern id="shelf" width="96" height="82" patternUnits="userSpaceOnUse">
+      <rect width="96" height="82" fill="#693624"/>
+      <path fill="#ffc069" d="M2 8h18v62H2zM52 4h12v66H52z"/>
+      <path fill="#76a99b" d="M23 16h10v54H23zM68 15h14v55H68z"/>
+      <path fill="#d4472e" d="M36 4h14v66H36zM85 19h10v51H85z"/>
+    </pattern>
+  </defs>
+  <!-- Outdoor apparel, coffee counter and camping gear -->
+  <g transform="translate(256 768)">
+    <path fill="#324658" d="M0 0h256v128H0z"/>
+    <path fill="#a2b8c2" d="M0 101L65 31l33 49 79-71 79 90v29H0z"/>
+    <path fill="#f36e24" d="M107 13h42l9 16 25 8 28 61-22 9-24-42 5 54H86l5-54-24 42-22-9 28-61 25-8z"/>
+    <path d="M105 23l23 18 23-18m-23 18v78M96 76l11 14m53-14-11 14" stroke="#323034" stroke-width="5" fill="none"/>
+  </g>
+  <g transform="translate(512 768)">
+    <path fill="#823e2d" d="M0 0h256v128H0z"/>
+    <path fill="#d92d32" d="M38 24h83l-11 91H49z"/>
+    <path fill="#fff2dc" d="M33 14h93v14H33zM57 63l37-15-3 7-31 15z"/>
+    <circle cx="182" cy="68" r="49" fill="#ebaf60"/><circle cx="182" cy="63" r="46" fill="#58281e"/>
+    <circle cx="182" cy="66" r="16" fill="#823e2d"/>
+    <path stroke="#ffe8b9" stroke-width="6" d="M156 42l10-6m22 1 12 5m-44 38 6 9m39-6 9-10"/>
+  </g>
+  <g transform="translate(768 768)">
+    <path fill="#16443e" d="M0 0h256v128H0z"/>
+    <circle cx="191" cy="38" r="27" fill="#ffc65b"/>
+    <path fill="#6da898" d="M0 93L58 24l73 72 51-52 74 56v28H0z"/>
+    <path fill="#f9a938" d="M21 113l73-89h72l69 89z"/>
+    <path fill="#663e23" d="M42 113l52-66 49 66z"/>
+  </g>
+  <!-- Tea, books and produce -->
+  <g transform="translate(256 896)">
+    <path fill="#966441" d="M0 0h256v128H0z"/>
+    <path fill="#f2dfb5" d="M98 44h69q37 36 0 64H98Q57 68 98 44M90 42l-8 32-43-45 23 1zM95 37l30-13v-9h15v9l29 13z"/>
+    <circle cx="179" cy="68" r="26" fill="none" stroke="#f2dfb5" stroke-width="10"/>
+    <path fill="#223d2c" d="M20 77h57l-10 31H30z"/>
+  </g>
+  <path fill="url(#shelf)" d="M512 896h256v128H512z"/>
+  <g transform="translate(768 896)">
+    <path fill="#553321" d="M0 0h256v128H0z"/>
+    <g fill="#b9c958"><circle cx="36" cy="47" r="23"/><circle cx="81" cy="44" r="21"/><circle cx="129" cy="45" r="22"/></g>
+    <g fill="#ea5a34"><circle cx="178" cy="46" r="23"/><circle cx="222" cy="46" r="21"/></g>
+    <path fill="#d89950" d="M10 63h236v21H10zM10 92h236v19H10z"/>
+  </g>
+</svg>
